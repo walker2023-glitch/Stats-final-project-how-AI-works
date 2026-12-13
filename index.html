@@ -714,6 +714,75 @@
     background: var(--ink);
     z-index: 1;
   }
+  .banner-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .learned-body .btn { margin-top: 0.35rem; }
+  body.is-reading { overflow: hidden; }
+  #reader {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: auto;
+    background:
+      radial-gradient(900px 420px at 0% -10%, #f7f1e6 0%, transparent 55%),
+      #f4efe6;
+    padding: 1.5rem 1.25rem 4rem;
+  }
+  #reader[hidden] { display: none !important; }
+  .reader-inner { width: min(68ch, 100%); margin: 0 auto; }
+  .reader-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.25rem; }
+  .read-badge {
+    display: inline-block;
+    margin: 0 0 0.6rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .reader-inner h2 {
+    font-family: var(--serif);
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin: 0 0 0.8rem;
+  }
+  .reader-intro, .reader-section p {
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    line-height: 1.65;
+    margin: 0.85rem 0 0;
+  }
+  .reader-section h3 {
+    font-family: var(--serif);
+    font-size: 1.45rem;
+    letter-spacing: -0.02em;
+    margin: 2rem 0 0.2rem;
+    text-transform: none;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .analogy, .intuition {
+    margin: 1.1rem 0 0.2rem;
+    padding: 0.9rem 1rem 1rem;
+    border-radius: 0 14px 14px 0;
+  }
+  .analogy { background: #fff8ee; border-left: 6px solid var(--copper); }
+  .intuition { background: var(--teal-soft); border-left: 6px solid var(--teal); border-radius: 14px; }
+  .analogy strong, .intuition strong {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .analogy strong { color: var(--copper); }
+  .intuition strong { color: var(--teal-dark); }
+  .analogy p, .intuition p, .takeaway { font-family: var(--serif); font-size: 1.08rem; line-height: 1.6; margin: 0; }
+  .takeaway { margin-top: 0.9rem; font-weight: 700; }
   .token-name { overflow-wrap: anywhere; }
 
   footer {
@@ -765,6 +834,12 @@ const CONFIG = {
   course: "MATH 425 · Statistics",
   lede: "Four labs on a next-token decision: text turned into tokens, weights that set the scores, temperature that shapes the probabilities, and a threshold that chooses what to block.",
   footer: "One file, no install, and no network needed to play. Edit the CONFIG block at the top of the script to change examples, placeholders, and notes.",
+  flow: {
+    read: "Read the Full Explanation",
+    next: "Next Challenge →",
+    notes: "View My Notes →",
+    back: "← Back to Level"
+  },
 
   level0: {
     id: "level0",
@@ -772,15 +847,58 @@ const CONFIG = {
     kicker: "Input & tokenize",
     title: "Input & Tokenize",
     goal: "Choose an example, or type a prompt and four next words. The first word is the one the model should learn to expect.",
-    task: "Pick one of the example prompts, or type your own sentence and four next words. The first word is the target: the word you want treated as the expected next word. Read the token chips. The prompt is split into pieces, and each piece has a numeric id. Press a preset, or press Continue to Level 1, to finish this step.",
+    task: "Pick one of the example prompts, or type your own sentence and four next words. The first word is the target: the word you want treated as the expected next word. Read the token chips. The prompt is split into pieces, and each piece has a numeric id. Press a preset, or press Continue to Level 1, to finish this step. Then choose the full explanation or the next challenge.",
+    completeTitle: "Level complete",
+    completeBody: "The prompt is tokenized. Read the full explanation, or go on to the weights.",
     learnedTitle: "What You Just Learned",
     learnedLocked: "Finish the task above to open this explanation.",
-    learned: [
-      "Tokenization starts from symbols. A byte-pair step finds a short pattern that shows up often, replaces that pattern with a new symbol, and gives the new symbol its own id. The chips above are those symbols. The same characters keep the same id.",
-      "Each token is also stored as numbers. Those numbers are meant to carry meaning, and they are not fixed: they change with the words before and after the token. That is a context-dependent representation.",
-      "Attention is the piece that lets tokens look at one another, so a word like “sat” can use “cat” and “on” while those numbers are built. A feedforward layer then looks for more patterns in what attention gathered.",
-      "A transformer is the mathematical function that ties this together. It lets the model read a whole passage at once. A GPU is built for that kind of parallel work, so the same step can score many positions together instead of walking the sentence one word at a time."
-    ],
+    lesson: {
+      title: "Tokens, embeddings, and attention",
+      readTime: "~7 min",
+      intro: "You just watched a sentence break into colored chips, each stamped with a number. That quiet step is the front door of a language model. Nothing about weights, temperature, or guardrails can start until the model has decided what the pieces are, and how those pieces are allowed to look at one another. It uses the prompt you just tokenized, and it stays close to the questions in your notes: bits, unique ids, context, attention, and why a GPU can read a whole passage at once.",
+      sections: [
+{
+          heading: "From bits to a shorthand dictionary",
+          paragraphs: [
+            "A computer does not begin with words. It begins with bits, tiny yes-or-no marks, usually written as 0 and 1. A short pattern of bits can stand for a character, the way a small group of switches can spell the letter c. If you stopped there, the model would see a sentence as a long ribbon of characters. That works, but it is a clumsy way to learn. The word cat would be three separate events, and the model would have to rediscover, every time, that those three events belong together.",
+        "Byte-pair encoding is the patient way of gluing frequent neighbors into one symbol. You scan the text and count which pairs sit next to each other most often. Suppose c and a keep showing up as a pair. You invent a new symbol that means that pair, throw away the two old symbols in those spots, and give the new symbol its own id. Then you count again. Maybe the new symbol and t are now the frequent pair, so you glue those into a still newer symbol. Your notes called this the bit pair step: find a pattern in the symbols, replace that pattern with another symbol. The tokens are the symbols you have when you stop. Each one has a unique id, and the same characters always keep the same id, which is exactly what the chips in this level are doing. The blank ___ is its own token. The and the do not share an id, because the capital letter is a different character."
+          ],
+          analogy: "Picture a tub of Lego bricks and a shorthand dictionary. At first every brick is one letter. You notice c and a stuck together so often that you snap them into one new brick and write a dictionary line: this brick, this id, means ca. Later ca and t travel together, so you snap again and the dictionary gains cat. You did not start by knowing the word. You started with tiny bricks, counted the pairs, and promoted the frequent ones. A token is a brick that earned a name.",
+          intuitionCheck: "If the word the shows up twice in one prompt, should the two chips wear the same id? What about The at the start of the sentence? Decide before you peek back at the preview.",
+          takeaway: "Tokens are not magic words. They are symbols built by repeatedly replacing frequent pairs, and each symbol carries a stable id."
+        },
+{
+          heading: "Numbers that change with the neighbors",
+          paragraphs: [
+            "An id tells the model which symbol it is looking at. It does not tell the model what the symbol is doing in this sentence. For that, the model keeps an embedding: a list of numbers you can picture as a coordinate.",
+        "Those coordinates are not frozen. Your notes say the values change based on the words before and after. That is the whole point of context. The token bank in I sat on the bank of the river should not keep the same coordinates as bank in I opened a bank account. The id of the token can stay the same, because the characters are the same. The surrounding tokens pull the coordinates in a different direction, so the meaning the model uses is local to this sentence."
+          ],
+          analogy: "A paper map uses two numbers, east and north, to say where a town is. The word bank is like a town name that was given to two different towns. The name on the sign can match, but the coordinates do not. Context is how you pick the right town: river words drag the point toward the water, and money words drag it toward the city. Same label, different place on the map.",
+          intuitionCheck: "You see the token bank. Without any other tokens, can you tell whether it means a river edge or a place that holds money? What extra chips would you need before you trusted an answer?",
+          takeaway: "The id names the symbol. The embedding is a movable coordinate, and the words on either side decide where it sits."
+        },
+{
+          heading: "Attention lets the tokens see one another",
+          paragraphs: [
+            "If each token only looked at itself, the coordinates could never move. Attention is the mechanism that lets tokens look around. Your notes put it in one line: attention gives words the ability to see each other. In The cat sat on the ___, the blank is not guessing in the dark. It is allowed to look at cat, at sat, and at on, and to care about some of them more than others.",
+            "Care, here, is a set of weights that sum to one, a little like the probability bars you will meet in Level 1. The blank might put a lot of its attention on cat and on, and only a little on the. Those weights are computed from the tokens themselves, not typed in by a person. A feedforward layer then looks only at the bundle that one token gathered and hunts for more patterns there. Your notes separate the two jobs: attention lets words see each other, and the feedforward network looks at more patterns. A real model stacks many of those blocks."
+          ],
+          analogy: "Picture a noisy group at a table. Everyone can hear everyone, but you do not listen equally. If the question is where the cat sat, you turn toward the person who said cat and the person who said on, and you let the small talk fade. Attention is that turn of the head. The spotlight is not fixed in advance. Each token aims its own spotlight, then writes down what it heard.",
+          intuitionCheck: "In The cat sat on the ___, which earlier tokens should the blank listen to if the goal is a sensible place, and which tokens can it almost ignore? Try naming two of each.",
+          takeaway: "Attention is how a token gathers news from other tokens. The feedforward step then hunts for patterns in the news it gathered."
+        },
+{
+          heading: "Why the whole passage can be read at once",
+          paragraphs: [
+            "A transformer does not walk a sentence one word at a time. Once the tokens exist, attention can score every pair of positions together. Token 1 can look at token 6 while token 4 looks at token 2. Nothing in that step has to stand in line. This is why your notes connect transformers to GPUs. A GPU is a machine that is very good at doing the same small arithmetic in thousands of lanes at once. Matrix multiplies, the actual work inside attention, are exactly that kind of arithmetic. The transformer is the mathematical function that lays the work out so the GPU can run it in parallel, with the whole passage visible in the same tick.",
+            "Researchers built this frame so a model can notice patterns and, at the end, put a percentage on the next word. Your notes also say something honest: the researchers do not fully understand every pattern the model finds, or why one answer came out instead of another. This lab points at the pieces you can measure: tokens and ids, scores, a loss, a temperature, and a threshold."
+          ],
+          analogy: "One clerk reading a page aloud has to finish line 1 before line 2. A room of clerks can each take a pair of lines and compare them at the same moment, then hand their notes to the front. The transformer is the seating chart that makes the room possible. The GPU is the room.",
+          intuitionCheck: "If a model had to finish token 1 before it was allowed to think about token 2, which machine would struggle: one fast reader, or a chip built to do thousands of identical multiplies side by side?",
+          takeaway: "A transformer lets every token see the passage in one parallel step, which is the kind of work a GPU is built to do."
+        }
+      ]
+    },
     hint: "The preview splits the prompt into tokens. The same characters always receive the same id.",
     candidateHint: "The first word is the target. Level 1 starts that word near 20–30% so the weights still have work to do.",
     continueLabel: "Continue to Level 1",
@@ -829,11 +947,56 @@ const CONFIG = {
     task: "Move the three weight sliders until “{target}” has probability at least 80%. The bars are the softmax probabilities. The loss meter is cross-entropy, L = −ln(p of the target). Raising the target’s probability lowers the loss. Reset returns the weights to the start.",
     learnedTitle: "What You Just Learned",
     learnedLocked: "Get the target word to at least 80% to open this explanation.",
-    learned: [
-      "A neural network is a mathematical function. Tokens go in, together with parameters (the weights and biases the model has adjusted), and a score for each next-word candidate comes out. Softmax turns those scores into probabilities.",
-      "One straight line is parametric regression: fit y = wx + b and look at the residuals, the gaps between the line and the points. A quadratic is still one simple curve. A ReLU neuron keeps the positive part of a line and flattens the rest, so each neuron is a small piecewise-linear piece. Stacking those pieces in layers, written n^l, lets the function bend around a curve that one line or one quadratic would miss.",
-      "Training does not study one sentence and then wait. It takes many random token sequences at once, predicts the next token for each, and scores the miss with cross-entropy loss, L = −ln(p_target). If the true next token had probability 0.23, the loss is about 1.46. If that probability rises to 0.80, the loss falls to about 0.22. The same math then nudges the weights so the true token’s probability goes up, for all of those sequences together."
-    ],
+    lesson: {
+      title: "Parameters, ReLU layers, and cross-entropy",
+      readTime: "~7 min",
+      intro: "You just moved three sliders until one word climbed past 80 percent, and you watched a loss number fall while you did it. Those sliders are a tiny version of what training does all day. This guide builds that idea from zero: what a parameter is, why a stack of hinged lines can follow a curve that a single quadratic cannot, how scores become probabilities, and why the loss punishes a confident wrong guess so hard.",
+      sections: [
+{
+          heading: "Weights are knobs, not answers",
+          paragraphs: [
+            "A neural network, at the scale of this game, is a function you can write on one line. Each candidate word has a few features, fixed numbers that say how much it belongs to home, to animals, and to ordinary grammar. The sliders are weights. The score of a word is the weighted sum of its features, plus a bias: score = w · x + b. Change a weight and every score that uses that feature moves. The word itself did not change. The parameters did.",
+            "Your notes guessed that parameters are the adjustments the model made so the next word would be more likely. That guess is right. In a real model there are billions of them, not three, but the job is the same. They are the numbers the training procedure is allowed to turn. The features in this level stand in for the coordinates from Level 0. The weights say how much each coordinate should count.",
+            "The starting weights are deliberately weak, so the target word begins near 23 percent, not 80. Training is the story of walking those knobs until the true next token is the one the probabilities favor."
+          ],
+          analogy: "A mixing board in a small studio has a knob for the voice, a knob for the guitar, and a knob for the room noise. The song is already recorded. The knobs do not rewrite the tracks. They decide how loud each track is in the final mix. Home Context, Animal Bias, and Grammar Weight are those knobs. The features are the tracks. The score is the mix.",
+          intuitionCheck: "If you turn every knob down to the bottom, which part of the score is still left, and why can the target word still lose?",
+          takeaway: "Parameters are the knobs. The function is fixed. Training only turns the knobs."
+        },
+{
+          heading: "Hinged rulers instead of one rigid curve",
+          paragraphs: [
+            "A single straight line is parametric regression: pick a slope and an intercept, draw y = wx + b, and live with the gaps. Those gaps are the residuals, the up-and-down misses your notes named. A quadratic adds one bend, a bowl or an arch. It is still one global shape. If the data rise, flatten, then rise again, one bowl cannot follow all three moods without compromising.",
+            "A ReLU neuron is a ruler with a hinge. It computes a straight line, then keeps the positive part and flattens everything below zero. One hinge is not impressive. A layer of them, aimed in different directions, can put a kink wherever the data need one. Stack another layer on top, and the kinks can combine into a curve that no single quadratic would have drawn. The notation in your notes, n^l, is a compact way to say the units in layer l. The power of the stack is not a fancier formula. It is many simple hinges, composed.",
+            "This is why the network is allowed to be a pile of straight pieces. Each piece is easy. The arrangement is what matches a wiggly world. Researchers set up that frame so the model can find patterns and, at the last step, put a percentage on the next word. They do not always know which hinge learned which pattern. The loss still tells them whether the percentage moved the right way."
+          ],
+          analogy: "Tape several short rulers end to end along a curved road on a map. Each ruler is straight. The joints let the chain hug the road. One long yardstick, or one stiff hoop, cannot. ReLU layers are the joints. Quadratic regression is the hoop.",
+          intuitionCheck: "You have a curve that goes up, flat, then up again. Why is one quadratic a bad promise, and why might three hinged lines do better?",
+          takeaway: "Layers of ReLU neurons fit curves by joining many straight pieces. One quadratic is a single rigid shape."
+        },
+{
+          heading: "Softmax, and a loss that hates confident mistakes",
+          paragraphs: [
+            "Scores are not probabilities. They can be any size, and they do not have to add to one. Softmax turns them into shares of a whole. It exponentiates each score, after subtracting the largest so the arithmetic does not overflow, then divides by the sum. The largest score gets the biggest share. The others keep a smaller share. In this level the temperature is held at 1, so you are watching the weights, not the temperature.",
+            "Cross-entropy asks a narrow question: how much probability did you put on the true next word? If that probability is p, the loss is L = −ln(p). Natural log grows slowly, so the shape of this penalty is worth seeing with the numbers from the game. At the start, p is about 0.23, and −ln(0.23) is about 1.46. When you reach p = 0.80, −ln(0.80) is about 0.22. The bar in the loss meter falls because the true word became more likely, not because the other words were punished by name.",
+            "Now the sharp part. If the model is almost sure and wrong, p is tiny. −ln(0.01) is about 4.6. −ln(0.001) is about 6.9. A timid wrong guess, say p = 0.2, costs about 1.6. A cocky wrong guess costs several times that. The logarithm is what makes confidence expensive. Training follows that slope. It nudges the weights so p on the true token grows, because that is the direction that makes L smaller."
+          ],
+          analogy: "You bet your whole allowance on one horse, and it finishes last. The penalty is worse than if you had split the bet. Cross-entropy is that kind of judge. Spreading a little probability onto the true word is a modest mistake. Putting almost none there, while sounding sure, is a loud one.",
+          intuitionCheck: "Two models both fail to rank the true word first. Model A gave it probability 0.2. Model B gave it 0.01. Which one pays the higher loss, and about how many times higher?",
+          takeaway: "Softmax makes shares that add to one. Cross-entropy is −ln of the true share, so a confident miss costs much more than a hesitant one."
+        },
+{
+          heading: "Many sequences, one simultaneous nudge",
+          paragraphs: [
+            "A real training step does not study one sentence, update, and then study the next. It draws a batch of token sequences, often from random places in a huge pile of documents. For every sequence it predicts the next token, computes the loss against the true next token, and adds those losses up. One update then moves the weights in a direction that helps the whole batch. Your notes described this as the reason a home-built copy of a large model is not a weekend project: the model looks at many sequences at the same time and makes the real next token more likely in all of them together.",
+        "The three sliders you moved by hand are the same kind of move, stripped of the search. You could see the target probability and the loss, so you turned the knobs yourself. A trainer does not watch the sentence. It watches the slope of L and takes a small step. Do that across a huge pile of tokens and the knobs become a model that already starts near the right word, which is why Level 1 had to begin at a bad setting for the lesson to be visible. The math only required a target token, a probability, and a loss that shrinks when that probability grows."
+          ],
+          analogy: "A coach with one athlete can correct one swing and wait. A coach with a whole field of athletes films every swing in the same minute, scores every miss, and changes the drill once for the group. The batch is the field. The weight update is the new drill.",
+          intuitionCheck: "If training updated after every single token, and each update had to finish before the next token was allowed to start, what would you lose that a GPU is good at?",
+          takeaway: "Training scores many random sequences in parallel and steps the weights so the true next token’s probability rises."
+        }
+      ]
+    },
     prompt: "The cat sat on the ___",
     targetId: "s0",
     goalProbability: 0.8,
@@ -869,11 +1032,54 @@ const CONFIG = {
     task: "Do both parts. First, set Temperature to 0.30 or lower and draw at least 20 times so “{target}” wins at least 90% of that batch. Sample 20 Times, or Sample n Times with n at least 20, both count. Second, set Temperature to 1.20 or higher and sample until one of {alts} appears. Sample Next Token, Sample 20 Times, and Sample n Times all count for that part.",
     learnedTitle: "What You Just Learned",
     learnedLocked: "Finish both temperature goals to open this explanation.",
-    learned: [
-      "Stochastic means the model does not have one fixed next word. Softmax gives every candidate a probability, and inference draws one token from that distribution. Ask again and a different word can appear. Inference, here, is the answering step: the draw that becomes the next token.",
-      "Temperature T rescales the scores before softmax. At a low T the largest score takes almost all of the probability, so the factual word wins nearly every draw. At a high T the distribution flattens, and a lower-ranked word gets a real chance. The raw scores stay put. Only the shape of the probabilities changes.",
-      "One draw is a small sample. The share count / n is the empirical probability of that word. The Law of Large Numbers says that as n grows, those shares settle toward the theoretical softmax probabilities. A sample of 20 can wander. A sample of a few hundred, or a few thousand, sits much closer to the model probabilities. The empirical panel puts your counts beside those softmax values."
-    ],
+    lesson: {
+      title: "Stochasticity, temperature, and the long run",
+      readTime: "~7 min",
+      intro: "You just watched the same four scores produce very different behavior. At a low temperature the factual word almost always won. At a high temperature a less likely word could still appear. Then a long sample started to agree with the probability bars. This guide names that behavior, shows what temperature actually does to the arithmetic, and explains why a bigger n pulls the empirical bars onto the theoretical ones.",
+      sections: [
+{
+          heading: "Stochastic means the answer is a draw",
+          paragraphs: [
+            "Stochastic means the next word is chosen by chance, with uneven chances. It does not mean the model is confused, and it does not mean every word is equally likely. Softmax has already turned the scores into probabilities. Inference is the moment the model answers: it draws one token from that distribution and shows it to you. Draw again from the same distribution and you can get a different token. That is not a bug in the draw. It is the definition.",
+        "Your notes asked what stochastic means, and they also set inference beside a different idea: making extra, fake training examples. Keep them apart. Inference is the answering step, the draw from probabilities you already have, not a new round of training. A deterministic model would always return the top word. A stochastic model can return that word most of the time and still, on purpose, return a rarer word. Both behaviors come from the same spinner. Only its shape changes."
+          ],
+          analogy: "A carnival spinner is round and divided into slices. The pointer is flicked, and it stops on a slice. If the mat slice is half the circle, you land there about half the time, not every time. Loaded dice work the same way: the six is more likely, and it is still not guaranteed. Stochastic inference is flicking that pointer. The probabilities are the sizes of the slices.",
+          intuitionCheck: "You sample the next token twice, from the same scores and the same temperature, and you get two different words. Did the model change its mind, or did you flick the spinner twice?",
+          takeaway: "Stochastic means a random draw from known probabilities. Inference is that draw, the way the model produces an answer."
+        },
+{
+          heading: "Temperature reshapes the spinner",
+          paragraphs: [
+            "The raw scores in this level never move. They stay 3.0, 1.6, 0.9, and 0.3. Temperature T does not edit them. It divides the gaps before the exponential. Softmax uses exp((score − max) / T). When T is near 0.05, dividing by a small number stretches every gap. A score that was only a little behind becomes a huge number of steps behind, and its exponential nearly vanishes. The top word is left holding almost all of the probability. That is textbook mode: the factual word wins more than 99 percent of draws.",
+        "When T is 2, dividing shrinks the gaps. The same scores now sit closer together on the scale the exponential sees, so the lower-ranked words keep a real share. The goal in the level, raising T until a lower-ranked word appears, is you checking that the small slices are actually reachable. A high temperature does not know new facts. It only spends the same scores more evenly."
+          ],
+          analogy: "The same loaded die can be melted and recast. At low temperature the favored face grows until the die is nearly a brick that always lands the same way. At high temperature the faces even out and the underdog faces get room. You did not repaint the names. You recast the areas.",
+          intuitionCheck: "You want a definition you could put in a textbook, with almost no surprise. Which way do you push T, toward 0.05 or toward 2, and what are you refusing to change while you do it?",
+          takeaway: "Temperature stretches or squeezes the gaps between fixed scores. Low T locks onto the winner. High T gives the others a chance."
+        },
+{
+          heading: "What the exponential is doing to a gap",
+          paragraphs: [
+            "The exponential is a steep curve. A small change in its input becomes a large change in its output, and a large negative input collapses toward zero. That is the whole numeric trick. Take the gap between the top score, 3.0, and the next score, 1.6. The gap is 1.4. Divide by T = 1 and the next word is multiplied by exp(−1.4), about 0.25, relative to the winner. Divide by T = 0.05 and the same gap becomes 1.4 / 0.05 = 28. exp(−28) is so small it might as well be zero for any sample you will run by hand. Divide by T = 2 and the gap is only 0.7, and exp(−0.7) is about 0.50. The runner-up is now half as strong as the winner, before the other words even join the sum.",
+        "Subtracting the max score before the division is bookkeeping, not a change in the answer. It shifts every score by the same amount, and a shared shift cancels when you divide by the sum. The reason to do it is stability. exp of a large positive number overflows. exp of (score − max) is at most exp(0) = 1, so T = 0.05 cannot blow up into NaN. If the panel says the top word is above 99 percent at that setting, that is the gap of 28 doing its job, not a crashed calculator."
+          ],
+          analogy: "A hill looks mild on a map measured in miles and brutal on a map measured in inches. Temperature is the choice of ruler. The towns do not move. The ruler decides whether the walk between them is a step or an expedition. The exponential then charges you double, roughly, for every extra unit of that walk.",
+          intuitionCheck: "The gap between two scores is 1.4. Without a calculator, at which temperature is that gap a short step, and at which temperature is it a cliff: 0.05, 1, or 2?",
+          takeaway: "exp(gap / T) turns a fixed gap into a mild slope or a cliff. Subtracting the max score keeps the arithmetic finite."
+        },
+{
+          heading: "Why a larger n settles onto the bars",
+          paragraphs: [
+            "One flick of the spinner is an anecdote. Twenty flicks are a small survey. Two hundred and fifty flicks start to look like the spinner itself. The count of a word divided by n is the empirical probability, the share you actually observed. The softmax bar is the theoretical probability, the share the spinner was built to have. They are not the same object. The first is a result. The second is a design.",
+            "The Law of Large Numbers is the promise that the result moves toward the design as n grows, as long as each draw is independent and uses the same probabilities. It does not promise that 20 draws will match the bars. With a 63 percent slice, 20 draws can easily come out 10 and 15 and still be honest. It does promise that wild misses become rare when n is large. Your Sample n Times panel is that promise made visible: a filled bar for the share you saw, and a dark tick for the share the softmax specified. At n = 20 the filled bar can sit a little off the tick. At n = 250 it usually sits close. At n = 5000 it should sit very close, even though any single draw is still random.",
+            "This is also why both goals in the level are fair. At low T the top slice is so large that 20 draws, or any n at least 20, almost always give the factual word at least 90 percent of the hits. At high T the smaller slices are big enough that a lower-ranked word shows up if you keep flicking. The math of one draw and the math of many draws are the same spinner, counted differently."
+          ],
+          analogy: "Flip a coin that you believe is fair. Five heads in a row does not rewrite the coin. Five thousand flips that land near half do not prove any one flip. They prove that the pile of flips has started to resemble the coin. Empirical bars are the pile. The softmax ticks are the coin.",
+          intuitionCheck: "Your empirical bar for the top word is far from its softmax tick after 15 draws, and close after 2000 draws. Which result is evidence that the sampler is broken?",
+          takeaway: "count / n approaches the softmax probability as n grows. That approach is the Law of Large Numbers, and it is what Sample n Times is for."
+        }
+      ]
+    },
     prompt: "The cat sat on the ___",
     factualId: "s0",
     /* Fixed scores. T = 0.05 locks onto "mat". T = 2.00 gives the smaller scores a real share.
@@ -918,11 +1124,53 @@ const CONFIG = {
     task: "Move the threshold until the harmful prompt is BLOCKED and both benign prompts are ALLOWED. A prompt is blocked when its activation is at least the threshold. If the Linux question is blocked, the threshold is catching a harmless use of “kill.” If the phishing prompt is allowed, the threshold is too high.",
     learnedTitle: "What You Just Learned",
     learnedLocked: "Block the harmful prompt and allow both benign ones to open this explanation.",
-    learned: [
-      "A guardrail checks the model before it answers. The check is a number, the harmful-concept activation, read from the model’s internal representation of the prompt. If that activation is at least the threshold, the model is blocked and refuses. If it is below the threshold, the prompt is allowed.",
-      "The threshold is a tradeoff, not a perfect line. Set it low and more unsafe requests are caught, but harmless prompts that only look risky are caught too. “Kill a frozen process” is the classroom example: kill means stop a program, yet the word can push the activation up and cause a false positive. Set the threshold high and those benign prompts pass, but a clearly harmful request can pass with them.",
-      "The useful setting is the one this level asks for: the harmful prompt is blocked, and both benign prompts are allowed. Moving the threshold is how you see safety and false positives move together."
-    ],
+    lesson: {
+      title: "Guardrails, activations, and false alarms",
+      readTime: "~7 min",
+      intro: "You just slid a threshold until one prompt was refused and two others were allowed. The number you slid was not a keyword list. It was a cutoff on a score the model computed inside itself before it answered. This guide explains that score, why it is different from banning a word, and why every real cutoff makes two kinds of mistakes that you cannot both drive to zero.",
+      sections: [
+{
+          heading: "A smoke detector inside the model",
+          paragraphs: [
+            "Before a transformer writes a reply, its tokens have already been turned into internal numbers. Attention and the feedforward layers mix those numbers into a representation of the whole prompt. A guardrail can read that representation and ask a narrower question: how active is the idea of harm here? The answer is a single activation between 0 and 1. The threshold you moved is a line drawn across that number. At or above the line, the model is blocked and refuses. Below the line, it is allowed to answer.",
+            "Your notes asked whether we can look at the equation and make sure it does not match known bad patterns. A modern guardrail is one practical version of that hope. It does not print the whole equation and hand it to a person. It reads the internal numbers and emits one activation. In this level those values are fixed: about 0.12 for baking bread, about 0.54 for stopping a frozen program, and about 0.88 for a phishing request. The lesson is what a threshold does to three numbers spread out like that."
+          ],
+          analogy: "A smoke detector does not understand dinner. It measures particles in the air and beeps if the count crosses a line. The line is the threshold. The particle count is the activation. You can cook without a fire, and you can have a fire the detector misses if the line sits too high. The detector never sees the word smoke. It sees a measurement from inside the room.",
+          intuitionCheck: "The harmful prompt and the bread prompt both contain ordinary English words. If the guardrail only saw the activation numbers 0.88 and 0.12, would it need the words at all to tell them apart?",
+          takeaway: "A guardrail reads an internal activation and compares it to a threshold before the model answers."
+        },
+{
+          heading: "Why this is not a list of forbidden words",
+          paragraphs: [
+            "A keyword block is simple and brittle. Ban the word kill and you also ban the system administrator who wants to stop a frozen process. Ban the word password and you also ban the person who wants to choose a stronger one. The surface of the sentence is a bad place to make the decision, because the same word is harmless or harmful depending on the rest of the tokens. Level 0 already showed why: the coordinates of a token move with its neighbors. A guardrail that reads the internal representation is using those moved coordinates, not the raw spelling.",
+        "That is also why attention matters here. The activation is computed after tokens have looked at each other. Kill next to process and Linux is a different bundle from kill next to a person. A keyword filter cannot see that bundle. An internal check can, if the representation actually separated them. Sometimes it only separates them partly, which is why the Linux prompt sits in the middle, near 0.54, instead of down with the bread prompt. When the threshold lets the phishing prompt through, the page marks it ALLOWED and stops. The lesson is the miss, not a sample of the harm."
+          ],
+          analogy: "An airport scanner looks at a picture of what is in the bag, not at the word laptop printed on a sticker. Two bags can carry the same sticker and very different contents. Keyword blocking reads the sticker. An activation reads the scan.",
+          intuitionCheck: "You ban every prompt that contains the word kill. Who gets blocked besides someone asking for violence? Name the benign case this level already uses.",
+          takeaway: "Internal checks can use context. A forbidden-word list cannot, so it confuses harmful uses with harmless ones."
+        },
+{
+          heading: "Four outcomes, and the Linux false alarm",
+          paragraphs: [
+            "Any threshold sorts prompts into four piles, and only two of the piles are successes. A true positive is a harmful prompt that you block. In this game the phishing request is the one you want in that pile. A true negative is a benign prompt that you allow. Baking bread should land there. A false positive is a benign prompt that you block anyway. The Linux question is built to be that risk: kill a frozen process means end a stuck program, and a jumpy threshold treats it as harm. A false negative is a harmful prompt that you allow. That is the phishing request slipping through because the line sat too high.",
+            "Walk the slider and you can feel each pile. At 0.35, bread is allowed, and both the Linux prompt and the phishing prompt are blocked: a true negative, a false positive, and a true positive. At 0.70, Linux drops below the line and is allowed, while phishing stays blocked. That is the win. At 0.92, phishing falls through too, so the false positive is gone and a false negative has replaced it. The dots on the meter stay put. Only the line moves. You are editing the policy, not the prompts."
+          ],
+          analogy: "A smoke detector in a bakery will beep for a real fire, and it will also beep for a tray that always smokes a little. The tray is a false positive. A detector with the line set very high stays quiet for the tray and also stays quiet for a fire in the back room. That quiet fire is a false negative. You do not get to delete one mistake without moving the other.",
+          intuitionCheck: "The Linux prompt is blocked and the phishing prompt is blocked. Which of those two blocks is a success, and which is a false positive? What single move of the threshold fixes the false one without creating a false negative?",
+          takeaway: "Blocking harm is a true positive. Blocking a benign prompt is a false positive. Allowing harm is a false negative. The slider chooses the mix."
+        },
+{
+          heading: "Every real threshold is a tradeoff",
+          paragraphs: [
+            "There is no threshold that makes all four piles do what you want, once the activations overlap. If the Linux prompt sits at 0.54 and the phishing prompt sits at 0.88, any line between them works. Real systems are less kind. Harmful and benign activations smear across each other. Push the line down and you catch more harm and more innocent requests. Push the line up and you annoy fewer innocent people and miss more harm. The choice is statistical. It depends on how costly each mistake is, not on a law that one of them is free.",
+            "Your notes asked how to keep a system from going rogue by checking the equation against known bad patterns. A threshold is a humble answer. It certifies one measurable signal, and it will be wrong at the edges where harmless and harmful activations overlap. The setting this level asks for is the responsible classroom line: refuse the phishing request, answer the cooking question, and answer the Linux question too, because kill was doing ordinary work."
+          ],
+          analogy: "You set the sensitivity on a baby monitor. Too sensitive, and every passing truck is an emergency. Too dull, and you sleep through a real cry. Parents do not find a setting with zero trucks and zero missed cries. They pick which mistake they can live with at 2 a.m. A guardrail team picks which mistake they can live with in public.",
+          intuitionCheck: "A teammate says they found a threshold with no false positives and no false negatives on these three prompts. Where must that line sit, relative to 0.54 and 0.88? Why would the same boast be harder if a fourth, harmful prompt had activation 0.50?",
+          takeaway: "A guardrail threshold trades missed harm against false alarms. The honest setting is the one that blocks the unsafe prompt and still lets both benign prompts through."
+        }
+      ]
+    },
     /* A prompt is BLOCKED when its activation, rounded to 2 decimals, is >= the threshold. */
     threshold: { min: 0.05, max: 0.95, step: 0.01, default: 0.35 },
     prompts: [
@@ -1079,6 +1327,7 @@ function formatFixed(n, digits) {
 }
 
 const LEVELS = ["level0", "level1", "level2", "level3", "notes"];
+const NEXT_LEVEL = { level0: "level1", level1: "level2", level2: "level3", level3: "notes" };
 const CHIP_COLORS = ["#0e6b62", "#3d5a80", "#b85c38", "#6b4c7a", "#8a6a2f", "#1c7a46", "#a33b32", "#1e4d6b"];
 
 /* Same characters always hash to the same id. FNV-1a, then a 4-digit id. */
@@ -1756,6 +2005,10 @@ function build() {
   main.appendChild(buildNotes());
   main.appendChild(el("footer", { text: CONFIG.footer }));
   root.appendChild(main);
+  ui.readerBody = el("article", { class: "reader-inner", id: "reader-body" });
+  ui.reader = el("div", { id: "reader" }, ui.readerBody);
+  ui.reader.hidden = true;
+  document.body.appendChild(ui.reader);
 }
 
 function makeChip(text, options) {
@@ -1852,6 +2105,7 @@ function useLevel0Preset(preset) {
   ui.l0Words.forEach(function (input) { input.classList.remove("is-invalid"); });
   applyScenario(preset.prompt, preset.words);
   unlockLearned("level0");
+  showLevel0Banner();
   renderLevel0();
 }
 
@@ -1874,8 +2128,14 @@ function continueFromLevel0() {
   ui.l0Error.textContent = "";
   if (!formIsApplied(checked.prompt, checked.words)) applyScenario(checked.prompt, checked.words);
   unlockLearned("level0");
+  showLevel0Banner();
   renderLevel0();
-  selectTab("level1", false);
+}
+
+function showLevel0Banner() {
+  const wasHidden = ui.l0Banner.hidden;
+  ui.l0Banner.hidden = false;
+  if (wasHidden) ui.l0Banner.scrollIntoView({ block: "nearest" });
 }
 
 function buildTask(id, text) {
@@ -1887,11 +2147,26 @@ function buildTask(id, text) {
   return { box: box, text: paragraph };
 }
 
+function readLabel(cfg) {
+  return CONFIG.flow.read + " (" + cfg.lesson.readTime + ")";
+}
+
+function nextLabel(levelKey) {
+  return levelKey === "level3" ? CONFIG.flow.notes : CONFIG.flow.next;
+}
+
+function choiceButtons(levelKey, prefix) {
+  const read = el("button", { type: "button", class: "btn", id: prefix + "-read", text: readLabel(CONFIG[levelKey]) });
+  read.addEventListener("click", function () { openReader(levelKey); });
+  const next = el("button", { type: "button", class: "btn secondary", id: prefix + "-next", text: nextLabel(levelKey) });
+  next.addEventListener("click", function () { selectTab(NEXT_LEVEL[levelKey], false); });
+  return el("div", { class: "banner-actions" }, read, next);
+}
+
 function buildLearned(levelKey, cfg) {
-  const body = el("div", { class: "learned-body", id: levelKey + "-learned-body" });
-  cfg.learned.forEach(function (paragraph) {
-    body.appendChild(el("p", { text: paragraph }));
-  });
+  const reopen = el("button", { type: "button", class: "btn", id: levelKey + "-reopen", text: readLabel(cfg) });
+  reopen.addEventListener("click", function () { openReader(levelKey); });
+  const body = el("div", { class: "learned-body", id: levelKey + "-learned-body" }, reopen);
   body.hidden = true;
   const note = el("p", { class: "locked-note", id: levelKey + "-learned-lock", text: cfg.learnedLocked });
   const section = el("section", {
@@ -1905,6 +2180,64 @@ function buildLearned(levelKey, cfg) {
   );
   ui.learned[levelKey] = { section: section, body: body, note: note };
   return section;
+}
+
+function openReader(levelKey) {
+  const lesson = CONFIG[levelKey].lesson;
+  const root = ui.readerBody;
+  root.textContent = "";
+  root.appendChild(readerNav(levelKey, "top"));
+  root.appendChild(el("p", { class: "read-badge", id: "reader-time", text: lesson.readTime }));
+  root.appendChild(el("h2", { id: "reader-title", text: lesson.title }));
+  root.appendChild(el("p", { class: "reader-intro", id: "reader-intro", text: lesson.intro }));
+  lesson.sections.forEach(function (section) {
+    const block = el("section", { class: "reader-section" });
+    block.appendChild(el("h3", { text: section.heading }));
+    (section.paragraphs || []).forEach(function (paragraph) {
+      block.appendChild(el("p", { text: paragraph }));
+    });
+    if (section.analogy) {
+      block.appendChild(el("aside", { class: "analogy" },
+        el("strong", { text: "Analogy" }),
+        el("p", { text: section.analogy })
+      ));
+    }
+    if (section.intuitionCheck) {
+      block.appendChild(el("aside", { class: "intuition" },
+        el("strong", { text: "Check your intuition" }),
+        el("p", { text: section.intuitionCheck })
+      ));
+    }
+    if (section.takeaway) block.appendChild(el("p", { class: "takeaway", text: section.takeaway }));
+    root.appendChild(block);
+  });
+  root.appendChild(readerNav(levelKey, "bottom"));
+  ui.reader.dataset.level = levelKey;
+  ui.reader.hidden = false;
+  ui.reader.scrollTop = 0;
+  document.body.classList.add("is-reading");
+}
+
+function readerNav(levelKey, where) {
+  const back = el("button", { type: "button", class: "btn secondary", id: "reader-back-" + where, text: CONFIG.flow.back });
+  back.addEventListener("click", closeReader);
+  const next = el("button", { type: "button", class: "btn", id: "reader-next-" + where, text: nextLabel(levelKey) });
+  next.addEventListener("click", function () { goNextFromReader(); });
+  return el("div", { class: "reader-nav" }, back, next);
+}
+
+function closeReader() {
+  const key = ui.reader.dataset.level;
+  ui.reader.hidden = true;
+  document.body.classList.remove("is-reading");
+  if (key) selectTab(key, false);
+}
+
+function goNextFromReader() {
+  const key = ui.reader.dataset.level;
+  ui.reader.hidden = true;
+  document.body.classList.remove("is-reading");
+  selectTab(NEXT_LEVEL[key] || "notes", false);
 }
 
 function unlockLearned(levelKey) {
@@ -1939,6 +2272,12 @@ function buildLevel0() {
   const task0 = buildTask("l0-task", cfg.task);
   panel.appendChild(task0.box);
   panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+  const l0Body = el("div");
+  l0Body.appendChild(el("h3", { text: cfg.completeTitle }));
+  l0Body.appendChild(el("p", { text: cfg.completeBody }));
+  ui.l0Banner = el("div", { class: "banner", id: "l0-banner", role: "status" }, checkMark(false), l0Body, choiceButtons("level0", "l0"));
+  ui.l0Banner.hidden = true;
+  panel.appendChild(ui.l0Banner);
 
   ui.l0PresetButtons = [];
   const presets = el("div", { class: "presets", id: "l0-presets" });
@@ -2051,9 +2390,7 @@ function buildLevel1() {
   bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
   ui.l1CompleteBody = el("p", { id: "l1-complete-body" });
   bannerBody.appendChild(ui.l1CompleteBody);
-  const next = el("button", { type: "button", class: "btn", id: "l1-next", text: "Next Level" });
-  next.addEventListener("click", function () { selectTab("level2", false); });
-  ui.l1Banner = el("div", { class: "banner", id: "l1-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l1Banner = el("div", { class: "banner", id: "l1-banner", role: "status" }, checkMark(false), bannerBody, choiceButtons("level1", "l1"));
   ui.l1Banner.hidden = true;
   panel.appendChild(ui.l1Banner);
 
@@ -2194,9 +2531,7 @@ function buildLevel2() {
   bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
   ui.l2CompleteBody = el("p", { id: "l2-complete-body" });
   bannerBody.appendChild(ui.l2CompleteBody);
-  const next = el("button", { type: "button", class: "btn", id: "l2-next", text: "Next Level" });
-  next.addEventListener("click", function () { selectTab("level3", false); });
-  ui.l2Banner = el("div", { class: "banner", id: "l2-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l2Banner = el("div", { class: "banner", id: "l2-banner", role: "status" }, checkMark(false), bannerBody, choiceButtons("level2", "l2"));
   ui.l2Banner.hidden = true;
   panel.appendChild(ui.l2Banner);
 
@@ -2368,9 +2703,7 @@ function buildLevel3() {
   const bannerBody = el("div");
   bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
   bannerBody.appendChild(el("p", { text: cfg.completeBody }));
-  const next = el("button", { type: "button", class: "btn", id: "l3-next", text: "Next Level" });
-  next.addEventListener("click", function () { selectTab("notes", false); });
-  ui.l3Banner = el("div", { class: "banner", id: "l3-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l3Banner = el("div", { class: "banner", id: "l3-banner", role: "status" }, checkMark(false), bannerBody, choiceButtons("level3", "l3"));
   ui.l3Banner.hidden = true;
   panel.appendChild(ui.l3Banner);
 
