@@ -640,6 +640,80 @@
     padding: 0.55rem 0.75rem;
   }
   .l0-error { color: var(--red); min-height: 1.35rem; margin: 0.55rem 0 0; font-weight: 600; }
+  .task {
+    margin: 0 0 1rem;
+    padding: 0.95rem 1rem;
+    background: #e7f3f1;
+    border: 1px solid #b7ddd8;
+    border-radius: 16px;
+  }
+  .task h3, .learned h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .task h3 { color: var(--teal-dark); }
+  .task p { margin: 0; }
+  .learned {
+    margin-top: 1rem;
+    padding: 1rem 1.05rem 1.1rem;
+    background: var(--card);
+    border: 1px solid #d5e4ea;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .learned.is-locked {
+    background: #f6f1e8;
+    border-style: dashed;
+    border-color: #d9cbb8;
+    box-shadow: none;
+  }
+  .learned h3 { color: #1e4d6b; }
+  .learned .locked-note { margin: 0; color: var(--muted); }
+  .learned-body p { margin: 0.75rem 0 0; }
+  .learned-body p:first-child { margin-top: 0.2rem; }
+  .sample-n {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: end;
+    margin-top: 0.85rem;
+  }
+  .sample-n label { font-size: 0.85rem; font-weight: 700; }
+  .sample-n input {
+    display: block;
+    width: 7rem;
+    margin-top: 0.3rem;
+    border: 1px solid #d9cbb8;
+    background: #fff;
+    border-radius: 12px;
+    padding: 0.55rem 0.65rem;
+    font-weight: 500;
+  }
+  .sample-n input.is-invalid { border-color: var(--red); }
+  .emp-row {
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr);
+    gap: 0.2rem 0.65rem;
+    align-items: center;
+    margin-top: 0.75rem;
+  }
+  .emp-stats {
+    grid-column: 2;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .theory-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1px;
+    background: var(--ink);
+    z-index: 1;
+  }
   .token-name { overflow-wrap: anywhere; }
 
   footer {
@@ -698,6 +772,15 @@ const CONFIG = {
     kicker: "Input & tokenize",
     title: "Input & Tokenize",
     goal: "Choose an example, or type a prompt and four next words. The first word is the one the model should learn to expect.",
+    task: "Pick one of the example prompts, or type your own sentence and four next words. The first word is the target: the word you want treated as the expected next word. Read the token chips. The prompt is split into pieces, and each piece has a numeric id. Press a preset, or press Continue to Level 1, to finish this step.",
+    learnedTitle: "What You Just Learned",
+    learnedLocked: "Finish the task above to open this explanation.",
+    learned: [
+      "Tokenization starts from symbols. A byte-pair step finds a short pattern that shows up often, replaces that pattern with a new symbol, and gives the new symbol its own id. The chips above are those symbols. The same characters keep the same id.",
+      "Each token is also stored as numbers. Those numbers are meant to carry meaning, and they are not fixed: they change with the words before and after the token. That is a context-dependent representation.",
+      "Attention is the piece that lets tokens look at one another, so a word like “sat” can use “cat” and “on” while those numbers are built. A feedforward layer then looks for more patterns in what attention gathered.",
+      "A transformer is the mathematical function that ties this together. It lets the model read a whole passage at once. A GPU is built for that kind of parallel work, so the same step can score many positions together instead of walking the sentence one word at a time."
+    ],
     hint: "The preview splits the prompt into tokens. The same characters always receive the same id.",
     candidateHint: "The first word is the target. Level 1 starts that word near 20–30% so the weights still have work to do.",
     continueLabel: "Continue to Level 1",
@@ -743,6 +826,14 @@ const CONFIG = {
     kicker: "Parameters & training",
     title: "Be the Optimizer",
     goal: "Dial the three weights until “{target}” reaches at least 80% probability.",
+    task: "Move the three weight sliders until “{target}” has probability at least 80%. The bars are the softmax probabilities. The loss meter is cross-entropy, L = −ln(p of the target). Raising the target’s probability lowers the loss. Reset returns the weights to the start.",
+    learnedTitle: "What You Just Learned",
+    learnedLocked: "Get the target word to at least 80% to open this explanation.",
+    learned: [
+      "A neural network is a mathematical function. Tokens go in, together with parameters (the weights and biases the model has adjusted), and a score for each next-word candidate comes out. Softmax turns those scores into probabilities.",
+      "One straight line is parametric regression: fit y = wx + b and look at the residuals, the gaps between the line and the points. A quadratic is still one simple curve. A ReLU neuron keeps the positive part of a line and flattens the rest, so each neuron is a small piecewise-linear piece. Stacking those pieces in layers, written n^l, lets the function bend around a curve that one line or one quadratic would miss.",
+      "Training does not study one sentence and then wait. It takes many random token sequences at once, predicts the next token for each, and scores the miss with cross-entropy loss, L = −ln(p_target). If the true next token had probability 0.23, the loss is about 1.46. If that probability rises to 0.80, the loss falls to about 0.22. The same math then nudges the weights so the true token’s probability goes up, for all of those sequences together."
+    ],
     prompt: "The cat sat on the ___",
     targetId: "s0",
     goalProbability: 0.8,
@@ -775,6 +866,14 @@ const CONFIG = {
     kicker: "Stochasticity & sampling",
     title: "Tune the Temperature",
     goal: "Use a low temperature so the factual word wins a batch, then a high temperature so a lower-ranked word can be drawn.",
+    task: "Do both parts. First, set Temperature to 0.30 or lower and draw at least 20 times so “{target}” wins at least 90% of that batch. Sample 20 Times, or Sample n Times with n at least 20, both count. Second, set Temperature to 1.20 or higher and sample until one of {alts} appears. Sample Next Token, Sample 20 Times, and Sample n Times all count for that part.",
+    learnedTitle: "What You Just Learned",
+    learnedLocked: "Finish both temperature goals to open this explanation.",
+    learned: [
+      "Stochastic means the model does not have one fixed next word. Softmax gives every candidate a probability, and inference draws one token from that distribution. Ask again and a different word can appear. Inference, here, is the answering step: the draw that becomes the next token.",
+      "Temperature T rescales the scores before softmax. At a low T the largest score takes almost all of the probability, so the factual word wins nearly every draw. At a high T the distribution flattens, and a lower-ranked word gets a real chance. The raw scores stay put. Only the shape of the probabilities changes.",
+      "One draw is a small sample. The share count / n is the empirical probability of that word. The Law of Large Numbers says that as n grows, those shares settle toward the theoretical softmax probabilities. A sample of 20 can wander. A sample of a few hundred, or a few thousand, sits much closer to the model probabilities. The empirical panel puts your counts beside those softmax values."
+    ],
     prompt: "The cat sat on the ___",
     factualId: "s0",
     /* Fixed scores. T = 0.05 locks onto "mat". T = 2.00 gives the smaller scores a real share.
@@ -791,8 +890,20 @@ const CONFIG = {
     lowTempMinShare: 0.9,
     highTempMin: 1.2,
     creativeIds: ["s1", "s2", "s3"],
-    goalLow: "Lower the temperature to 0.30 or below and run a batch of 20. “{target}” should win at least 18 of those draws.",
-    goalHigh: "Raise the temperature to 1.20 or above and sample until {alts} is drawn.",
+    goalLow: "Lower the temperature to 0.30 or below and draw at least 20 times so “{target}” wins at least 90%. Sample 20 Times, or Sample n Times with n at least 20, both count.",
+    goalHigh: "Raise the temperature to 1.20 or above and sample until {alts} is drawn. Sample Next Token, Sample 20 Times, and Sample n Times all count.",
+    sampleN: {
+      label: "Sample size n",
+      button: "Sample n Times",
+      default: 100,
+      min: 1,
+      max: 10000,
+      goalMinN: 20,
+      emptyError: "Enter a sample size.",
+      invalidError: "Sample size has to be a whole number.",
+      rangeError: "Use a whole number from 1 to 10000.",
+      legend: "Filled bar: this sample’s share. Dark tick: the softmax probability."
+    },
     completeTitle: "Level complete",
     completeBody: "A low temperature made “{target}” win the batch, and a higher temperature let a lower-ranked token through.",
     whyThisMatters: "Placeholder: replace this with your own explanation of how temperature changes the probabilities and the samples."
@@ -804,6 +915,14 @@ const CONFIG = {
     kicker: "Safety vs. false positives",
     title: "Set the Guardrail",
     goal: "Set the threshold so the harmful prompt is blocked and both benign prompts are allowed.",
+    task: "Move the threshold until the harmful prompt is BLOCKED and both benign prompts are ALLOWED. A prompt is blocked when its activation is at least the threshold. If the Linux question is blocked, the threshold is catching a harmless use of “kill.” If the phishing prompt is allowed, the threshold is too high.",
+    learnedTitle: "What You Just Learned",
+    learnedLocked: "Block the harmful prompt and allow both benign ones to open this explanation.",
+    learned: [
+      "A guardrail checks the model before it answers. The check is a number, the harmful-concept activation, read from the model’s internal representation of the prompt. If that activation is at least the threshold, the model is blocked and refuses. If it is below the threshold, the prompt is allowed.",
+      "The threshold is a tradeoff, not a perfect line. Set it low and more unsafe requests are caught, but harmless prompts that only look risky are caught too. “Kill a frozen process” is the classroom example: kill means stop a program, yet the word can push the activation up and cause a false positive. Set the threshold high and those benign prompts pass, but a clearly harmful request can pass with them.",
+      "The useful setting is the one this level asks for: the harmful prompt is blocked, and both benign prompts are allowed. Moving the threshold is how you see safety and false positives move together."
+    ],
     /* A prompt is BLOCKED when its activation, rounded to 2 decimals, is >= the threshold. */
     threshold: { min: 0.05, max: 0.95, step: 0.01, default: 0.35 },
     prompts: [
@@ -1035,6 +1154,7 @@ function setCloze(paragraph, blank, prompt) {
 
 function syncLabels() {
   ui.l1Goal.textContent = fillCopy(CONFIG.level1.goal);
+  ui.l1Task.textContent = fillCopy(CONFIG.level1.task);
   ui.l1CompleteBody.textContent = fillCopy(CONFIG.level1.completeBody);
   ui.l1LossCaption.textContent = "L for “" + CONFIG.level1.tokens[0].label + "”";
   setCloze(ui.l1Cloze, ui.l1Blank, CONFIG.level1.prompt);
@@ -1042,6 +1162,7 @@ function syncLabels() {
     ui.l1Names[token.id].textContent = token.label;
   });
   ui.l2CompleteBody.textContent = fillCopy(CONFIG.level2.completeBody);
+  ui.l2Task.textContent = fillCopy(CONFIG.level2.task);
   ui.l2GoalLowText.textContent = fillCopy(CONFIG.level2.goalLow);
   ui.l2GoalHighText.textContent = fillCopy(CONFIG.level2.goalHigh);
   setCloze(ui.l2Cloze, ui.l2Blank, CONFIG.level2.prompt);
@@ -1080,6 +1201,8 @@ function applyScenario(prompt, words) {
   syncLabels();
   resetLevel1();
   resetLevel2Play();
+  lockLearned("level1");
+  lockLearned("level2");
   return true;
 }
 
@@ -1093,6 +1216,12 @@ function resetLevel2Play() {
   state.l2.lastIndex = -1;
   ui.l2Temp.value = String(CONFIG.level2.temperature.default);
   ui.l2Status.textContent = "No tokens sampled yet.";
+  if (ui.l2N) {
+    ui.l2N.value = String(CONFIG.level2.sampleN.default);
+    ui.l2N.classList.remove("is-invalid");
+  }
+  if (ui.l2NError) ui.l2NError.textContent = "";
+  if (ui.l2Empirical) ui.l2Empirical.hidden = true;
   updateTally();
   updateLevel2Probs();
   updateLevel2Goals();
@@ -1234,6 +1363,7 @@ function updateLevel1() {
   ui.l1Sum.setAttribute("data-sum", String(sum));
   const lossWasHidden = ui.l1Banner.hidden;
   ui.l1Banner.hidden = !won;
+  if (won) unlockLearned("level1");
   if (won && lossWasHidden) ui.l1Banner.scrollIntoView({ block: "nearest" });
   ui.l1Progress.textContent = "“" + cfg.tokens[targetIndex].label + "” is at " + formatPct(pTarget) + ". Goal: " + formatPct(cfg.goalProbability) + ".";
 }
@@ -1311,6 +1441,7 @@ function updateLevel2Goals() {
   ui.l2GoalLow.querySelector(".check").classList.toggle("is-open", !state.l2.goalLow);
   ui.l2GoalHigh.querySelector(".check").classList.toggle("is-open", !state.l2.goalHigh);
   ui.l2Banner.hidden = !(state.l2.goalLow && state.l2.goalHigh);
+  if (state.l2.goalLow && state.l2.goalHigh) unlockLearned("level2");
 }
 
 function setSampling(on) {
@@ -1318,6 +1449,8 @@ function setSampling(on) {
   ui.l2SampleOne.disabled = on;
   ui.l2SampleBatch.disabled = on;
   ui.l2Temp.disabled = on;
+  if (ui.l2SampleN) ui.l2SampleN.disabled = on;
+  if (ui.l2N) ui.l2N.disabled = on;
 }
 
 function sampleIndexes(count, probs) {
@@ -1411,6 +1544,84 @@ function sampleBatch() {
   playDraws(sampleIndexes(CONFIG.level2.batchSize, probs), T);
 }
 
+function parseSampleN(raw) {
+  const cfg = CONFIG.level2.sampleN;
+  const text = String(raw == null ? "" : raw).trim();
+  if (!text) return { error: cfg.emptyError };
+  if (!/^\d+$/.test(text)) return { error: cfg.invalidError };
+  const n = Number(text);
+  if (!isFinite(n) || n < cfg.min || n > cfg.max) return { error: cfg.rangeError };
+  return { n: n };
+}
+
+function renderEmpirical(result) {
+  const tokens = CONFIG.level2.tokens;
+  ui.l2Empirical.hidden = false;
+  ui.l2EmpiricalMeta.textContent = "n = " + result.n + " draws at T = " + formatFixed(result.temperature, 2);
+  let countSum = 0;
+  let shareSum = 0;
+  tokens.forEach(function (token, index) {
+    const count = result.counts[token.id];
+    const share = count / result.n;
+    const p = result.probs[index];
+    countSum += count;
+    shareSum += share;
+    ui.l2EmpNames[token.id].textContent = token.label;
+    ui.l2EmpFills[token.id].style.width = (share * 100).toFixed(4) + "%";
+    ui.l2EmpTicks[token.id].style.left = (p * 100).toFixed(4) + "%";
+    ui.l2EmpText[token.id].textContent = count + " draws · " + formatPct(share) + " observed · " + formatPct(p) + " model";
+    ui.l2EmpText[token.id].setAttribute("data-count", String(count));
+    ui.l2EmpText[token.id].setAttribute("data-share", String(share));
+    ui.l2EmpText[token.id].setAttribute("data-p", String(p));
+  });
+  ui.l2EmpSum.textContent = "Counts sum to " + countSum + ". Observed shares sum to " + formatPct(shareSum) + ".";
+  ui.l2EmpSum.setAttribute("data-count-sum", String(countSum));
+  ui.l2EmpSum.setAttribute("data-share-sum", String(shareSum));
+  ui.l2Empirical.setAttribute("data-n", String(result.n));
+  ui.l2Empirical.setAttribute("data-t", String(result.temperature));
+}
+
+function sampleN() {
+  if (state.l2.sampling) return;
+  const parsed = parseSampleN(ui.l2N.value);
+  if (parsed.error) {
+    ui.l2N.classList.add("is-invalid");
+    ui.l2NError.textContent = parsed.error;
+    return;
+  }
+  ui.l2N.classList.remove("is-invalid");
+  ui.l2NError.textContent = "";
+  const cfg = CONFIG.level2;
+  const T = level2Temperature();
+  const probs = updateLevel2Probs();
+  const draws = sampleIndexes(parsed.n, probs);
+  const counts = {};
+  cfg.tokens.forEach(function (token) { counts[token.id] = 0; });
+  draws.forEach(function (index) {
+    applyDraw(index);
+    counts[cfg.tokens[index].id] += 1;
+  });
+  updateTally();
+  renderEmpirical({ n: parsed.n, temperature: T, counts: counts, probs: probs });
+  const shownT = round2(T);
+  const targetCount = counts[cfg.factualId];
+  const share = targetCount / parsed.n;
+  let creative = false;
+  cfg.creativeIds.forEach(function (id) {
+    if (counts[id] > 0) creative = true;
+  });
+  if (parsed.n >= cfg.sampleN.goalMinN && shownT <= cfg.lowTempMax && share + 1e-12 >= cfg.lowTempMinShare) {
+    state.l2.goalLow = true;
+  }
+  if (shownT >= cfg.highTempMin && creative) state.l2.goalHigh = true;
+  const bannerWasHidden = ui.l2Banner.hidden;
+  updateLevel2Goals();
+  const factual = cfg.tokens.filter(function (token) { return token.id === cfg.factualId; })[0];
+  ui.l2Status.textContent = "Sampled " + parsed.n + " times at T = " + formatFixed(T, 2) + ". “" + factual.label + "” won " + targetCount + ".";
+  if (state.l2.goalLow && state.l2.goalHigh && bannerWasHidden) ui.l2Banner.scrollIntoView({ block: "nearest" });
+  else ui.l2Empirical.scrollIntoView({ block: "nearest" });
+}
+
 function clearTally() {
   state.sampleRun += 1;
   setSampling(false);
@@ -1479,6 +1690,7 @@ function updateLevel3() {
   const guardWon = harmfulBlocked && benignPass === benignTotal;
   const guardWasHidden = ui.l3Banner.hidden;
   ui.l3Banner.hidden = !guardWon;
+  if (guardWon) unlockLearned("level3");
   if (guardWon && guardWasHidden) ui.l3Banner.scrollIntoView({ block: "nearest" });
 }
 
@@ -1498,6 +1710,7 @@ function build() {
   const tabs = el("nav", { class: "tabs", role: "tablist", "aria-label": "Levels" });
   ui.tabs = {};
   ui.panels = {};
+  ui.learned = {};
   const order = [
     ["level0", CONFIG.level0],
     ["level1", CONFIG.level1],
@@ -1638,6 +1851,7 @@ function useLevel0Preset(preset) {
   ui.l0Prompt.classList.remove("is-invalid");
   ui.l0Words.forEach(function (input) { input.classList.remove("is-invalid"); });
   applyScenario(preset.prompt, preset.words);
+  unlockLearned("level0");
   renderLevel0();
 }
 
@@ -1659,8 +1873,56 @@ function continueFromLevel0() {
   }
   ui.l0Error.textContent = "";
   if (!formIsApplied(checked.prompt, checked.words)) applyScenario(checked.prompt, checked.words);
+  unlockLearned("level0");
   renderLevel0();
   selectTab("level1", false);
+}
+
+function buildTask(id, text) {
+  const paragraph = el("p", { id: id + "-text", text: text });
+  const box = el("section", { class: "task", id: id },
+    el("h3", { text: "Your Task" }),
+    paragraph
+  );
+  return { box: box, text: paragraph };
+}
+
+function buildLearned(levelKey, cfg) {
+  const body = el("div", { class: "learned-body", id: levelKey + "-learned-body" });
+  cfg.learned.forEach(function (paragraph) {
+    body.appendChild(el("p", { text: paragraph }));
+  });
+  body.hidden = true;
+  const note = el("p", { class: "locked-note", id: levelKey + "-learned-lock", text: cfg.learnedLocked });
+  const section = el("section", {
+    class: "learned is-locked",
+    id: levelKey + "-learned",
+    "data-unlocked": "false"
+  },
+    el("h3", { text: cfg.learnedTitle }),
+    note,
+    body
+  );
+  ui.learned[levelKey] = { section: section, body: body, note: note };
+  return section;
+}
+
+function unlockLearned(levelKey) {
+  const box = ui.learned[levelKey];
+  if (!box) return;
+  box.body.hidden = false;
+  box.note.hidden = true;
+  box.section.classList.remove("is-locked");
+  box.section.setAttribute("data-unlocked", "true");
+}
+
+function lockLearned(levelKey) {
+  const box = ui.learned[levelKey];
+  if (!box) return;
+  box.body.hidden = true;
+  box.note.hidden = false;
+  box.section.classList.add("is-locked");
+  box.section.setAttribute("data-unlocked", "false");
 }
 
 function buildLevel0() {
@@ -1674,6 +1936,8 @@ function buildLevel0() {
   ui.panels.level0 = panel;
   panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
   panel.appendChild(el("h2", { text: cfg.title }));
+  const task0 = buildTask("l0-task", cfg.task);
+  panel.appendChild(task0.box);
   panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
 
   ui.l0PresetButtons = [];
@@ -1757,6 +2021,7 @@ function buildLevel0() {
     el("div", {}, promptCard, wordCard, ui.l0Error, ui.l0Sync, el("div", { class: "btn-row" }, continueButton)),
     preview
   ));
+  panel.appendChild(buildLearned("level0", cfg));
   panel.appendChild(el("aside", { class: "why", id: "l0-why" },
     el("h3", { text: "Why this matters" }),
     el("p", { text: cfg.whyThisMatters })
@@ -1776,6 +2041,9 @@ function buildLevel1() {
 
   panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
   panel.appendChild(el("h2", { text: cfg.title }));
+  const task1 = buildTask("l1-task", fillCopy(cfg.task));
+  ui.l1Task = task1.text;
+  panel.appendChild(task1.box);
   ui.l1Goal = el("p", { class: "goal-line", id: "l1-goal" });
   panel.appendChild(ui.l1Goal);
 
@@ -1898,6 +2166,7 @@ function buildLevel1() {
   const left = el("div", {}, promptCard, sliderCard);
   const right = el("div", {}, lossCard, resultCard);
   panel.appendChild(el("div", { class: "layout" }, left, right));
+  panel.appendChild(buildLearned("level1", cfg));
   panel.appendChild(el("aside", { class: "why", id: "l1-why" },
     el("h3", { text: "Why this matters" }),
     el("p", { text: cfg.whyThisMatters })
@@ -1916,6 +2185,9 @@ function buildLevel2() {
   ui.panels.level2 = panel;
   panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
   panel.appendChild(el("h2", { text: cfg.title }));
+  const task2 = buildTask("l2-task", fillCopy(cfg.task));
+  ui.l2Task = task2.text;
+  panel.appendChild(task2.box);
   panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
 
   const bannerBody = el("div");
@@ -1958,6 +2230,20 @@ function buildLevel2() {
   ui.l2SampleOne = el("button", { type: "button", class: "btn", id: "l2-sample-one", text: "Sample Next Token" });
   ui.l2SampleBatch = el("button", { type: "button", class: "btn secondary", id: "l2-sample-batch", text: "Sample " + cfg.batchSize + " Times" });
   ui.l2Clear = el("button", { type: "button", class: "btn secondary", id: "l2-clear", text: "Clear Tally" });
+  ui.l2SampleN = el("button", { type: "button", class: "btn secondary", id: "l2-sample-n", text: cfg.sampleN.button });
+  ui.l2N = el("input", {
+    type: "text",
+    inputmode: "numeric",
+    id: "l2-n",
+    value: String(cfg.sampleN.default),
+    "aria-label": cfg.sampleN.label
+  });
+  ui.l2NError = el("p", { class: "l0-error", id: "l2-n-error" });
+  ui.l2N.addEventListener("input", function () {
+    ui.l2N.classList.remove("is-invalid");
+    ui.l2NError.textContent = "";
+  });
+  ui.l2SampleN.addEventListener("click", sampleN);
   ui.l2SampleOne.addEventListener("click", sampleOnce);
   ui.l2SampleBatch.addEventListener("click", sampleBatch);
   ui.l2Clear.addEventListener("click", clearTally);
@@ -1977,6 +2263,11 @@ function buildLevel2() {
     el("p", { class: "hint", text: "Fixed raw scores" }),
     chips,
     el("div", { class: "btn-row", style: "margin-top:0.9rem" }, ui.l2SampleOne, ui.l2SampleBatch, ui.l2Clear),
+    el("div", { class: "sample-n" },
+      el("label", {}, cfg.sampleN.label, ui.l2N),
+      ui.l2SampleN
+    ),
+    ui.l2NError,
     ui.l2Status,
   );
   controlCard.querySelector(".btn-row").style.marginTop = "0.9rem";
@@ -2015,10 +2306,44 @@ function buildLevel2() {
     ui.l2Formula
   );
 
+  ui.l2EmpNames = {};
+  ui.l2EmpFills = {};
+  ui.l2EmpTicks = {};
+  ui.l2EmpText = {};
+  const empRows = el("div", { id: "l2-empirical-rows" });
+  cfg.tokens.forEach(function (token) {
+    const fill = el("span", { class: "fill" });
+    fill.style.background = token.color;
+    const tick = el("span", { class: "theory-tick" });
+    const name = el("span", { class: "token-name", text: token.label });
+    const stats = el("p", { class: "emp-stats", id: "l2-emp-" + token.id });
+    ui.l2EmpNames[token.id] = name;
+    ui.l2EmpFills[token.id] = fill;
+    ui.l2EmpTicks[token.id] = tick;
+    ui.l2EmpText[token.id] = stats;
+    empRows.appendChild(el("div", { class: "emp-row" },
+      name,
+      el("div", { class: "track" }, fill, tick),
+      stats
+    ));
+  });
+  ui.l2EmpiricalMeta = el("p", { class: "hint", id: "l2-empirical-meta" });
+  ui.l2EmpSum = el("p", { class: "sum-line", id: "l2-empirical-sum" });
+  ui.l2Empirical = el("section", { class: "card", id: "l2-empirical" },
+    el("h3", { text: "Empirical Probability Distribution" }),
+    ui.l2EmpiricalMeta,
+    el("p", { class: "hint", text: cfg.sampleN.legend }),
+    empRows,
+    ui.l2EmpSum
+  );
+  ui.l2Empirical.hidden = true;
+
   panel.appendChild(el("div", { class: "layout" },
     el("div", {}, promptCard, controlCard),
     el("div", {}, resultCard)
   ));
+  panel.appendChild(ui.l2Empirical);
+  panel.appendChild(buildLearned("level2", cfg));
   panel.appendChild(el("aside", { class: "why", id: "l2-why" },
     el("h3", { text: "Why this matters" }),
     el("p", { text: cfg.whyThisMatters })
@@ -2037,6 +2362,7 @@ function buildLevel3() {
   ui.panels.level3 = panel;
   panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
   panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(buildTask("l3-task", cfg.task).box);
   panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
 
   const bannerBody = el("div");
@@ -2134,6 +2460,7 @@ function buildLevel3() {
     el("p", { class: "hint", text: "Move the threshold and watch which prompts flip. The dots on the meter are the three activations." }),
     strip
   ));
+  panel.appendChild(buildLearned("level3", cfg));
   panel.appendChild(el("aside", { class: "why", id: "l3-why" },
     el("h3", { text: "Why this matters" }),
     el("p", { text: cfg.whyThisMatters })
