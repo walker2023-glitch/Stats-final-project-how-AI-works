@@ -595,6 +595,53 @@
   .note p { margin: 0; }
   .note.is-emphasis p { font-weight: 700; }
 
+  .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 1rem; }
+  .preset {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 0.45rem 0.85rem;
+  }
+  .preset.is-selected { background: var(--ink); color: #fffaf3; border-color: var(--ink); }
+  .prompt-field, .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; }
+  .prompt-field input, .field input {
+    border: 1px solid #d9cbb8;
+    background: #fff;
+    border-radius: 12px;
+    padding: 0.6rem 0.7rem;
+    font-weight: 500;
+  }
+  .field.is-target input { border-color: var(--teal); }
+  .field input.is-invalid, .prompt-field input.is-invalid { border-color: var(--red); }
+  .word-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; }
+  .tok-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.55rem; }
+  .tok {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    padding: 0.35rem 0.6rem 0.32rem;
+    border-radius: 12px;
+    color: #fff;
+    line-height: 1.15;
+  }
+  .tok-text { font-weight: 700; }
+  .tok-id { font-family: var(--mono); font-size: 0.72rem; opacity: 0.92; }
+  .tok.is-blank {
+    background: transparent !important;
+    color: var(--teal-dark);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
+  .tok.is-target { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--ink); }
+  .tok.is-dup { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--red); }
+  .tok-empty {
+    border: 1px dashed #c9b8a4;
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 0.55rem 0.75rem;
+  }
+  .l0-error { color: var(--red); min-height: 1.35rem; margin: 0.55rem 0 0; font-weight: 600; }
+  .token-name { overflow-wrap: anywhere; }
+
   footer {
     margin-top: 1.5rem;
     color: var(--muted);
@@ -610,6 +657,7 @@
     header.site { grid-template-columns: 1fr; }
     .mark { display: none; }
     .layout, .guard-layout, .prompt-grid, .strip, .goals { grid-template-columns: 1fr; }
+    .word-grid { grid-template-columns: 1fr 1fr; }
     .bar-row { grid-template-columns: 4.4rem minmax(0, 1fr) auto; }
   }
   @media (max-width: 720px) {
@@ -632,25 +680,71 @@
 
 /* ============================================================
    CONFIG
-   Edit this object only. It holds the prompts, tokens, Level 1
-   weights and defaults, Level 2 scores, Level 3 prompts and
-   activations, the "Why this matters" placeholders, and every
-   My Notes entry. Layout and math live below this object.
+   Edit this object only. It holds Level 0 presets and copy,
+   the prompts, tokens, Level 1 weights and defaults, Level 2
+   scores, Level 3 prompts and activations, the "Why this matters"
+   placeholders, and every My Notes entry. Layout and math live
+   below this object.
    ============================================================ */
 const CONFIG = {
   title: "Inside the AI",
   course: "MATH 425 · Statistics",
-  lede: "Three labs on a next-token decision: weights that set the scores, temperature that shapes the probabilities, and a threshold that chooses what to block.",
+  lede: "Four labs on a next-token decision: text turned into tokens, weights that set the scores, temperature that shapes the probabilities, and a threshold that chooses what to block.",
   footer: "One file, no install, and no network needed to play. Edit the CONFIG block at the top of the script to change examples, placeholders, and notes.",
+
+  level0: {
+    id: "level0",
+    tab: "Level 0",
+    kicker: "Input & tokenize",
+    title: "Input & Tokenize",
+    goal: "Choose an example, or type a prompt and four next words. The first word is the one the model should learn to expect.",
+    hint: "The preview splits the prompt into tokens. The same characters always receive the same id.",
+    candidateHint: "The first word is the target. Level 1 starts that word near 20–30% so the weights still have work to do.",
+    continueLabel: "Continue to Level 1",
+    promptLabel: "Prompt",
+    maxPromptLength: 180,
+    maxWordLength: 32,
+    candidateLabels: ["Target word", "Candidate 2", "Candidate 3", "Candidate 4"],
+    /* Presets are one click. words[0] is always the target.
+       Any prompt uses the same four feature slots in Level 1 and the same
+       raw scores in Level 2, so the target stays solvable. */
+    presets: [
+      {
+        id: "cat",
+        label: "The cat",
+        prompt: "The cat sat on the ___",
+        words: ["mat", "moon", "server", "tax"]
+      },
+      {
+        id: "class",
+        label: "After class",
+        prompt: "After class we walked to the ___",
+        words: ["library", "moon", "volcano", "spreadsheet"]
+      },
+      {
+        id: "coin",
+        label: "A fair coin",
+        prompt: "A fair coin lands on ___",
+        words: ["heads", "piano", "granite", "Tuesday"]
+      },
+      {
+        id: "mean",
+        label: "The mean",
+        prompt: "The sample mean sits near the ___",
+        words: ["center", "guitar", "comet", "password"]
+      }
+    ],
+    whyThisMatters: "Placeholder: replace this with your own explanation of how a prompt becomes tokens with ids before the model scores the next word."
+  },
 
   level1: {
     id: "level1",
     tab: "Level 1",
     kicker: "Parameters & training",
     title: "Be the Optimizer",
-    goal: "Dial the three weights until “mat” reaches at least 80% probability.",
+    goal: "Dial the three weights until “{target}” reaches at least 80% probability.",
     prompt: "The cat sat on the ___",
-    targetId: "mat",
+    targetId: "s0",
     goalProbability: 0.8,
     temperature: 1.0,
     lossMeterMax: 3,
@@ -662,14 +756,16 @@ const CONFIG = {
       { id: "animal", label: "Animal Bias", min: -1, max: 5, step: 0.05, default: 0.3 },
       { id: "grammar", label: "Grammar Weight", min: -1, max: 5, step: 0.05, default: 0.5 }
     ],
+    /* Slot s0 is always the target. These features, not the spelling,
+       keep s0 near 23% at the default weights and above 80% when the weights rise. */
     tokens: [
-      { id: "mat", label: "mat", color: "#0e6b62", features: { home: 1.0, animal: 0.8, grammar: 1.0 }, bias: 0.2 },
-      { id: "moon", label: "moon", color: "#3d5a80", features: { home: 0.1, animal: 0.3, grammar: 0.7 }, bias: 1.4 },
-      { id: "server", label: "server", color: "#b85c38", features: { home: 0.2, animal: 0.0, grammar: 0.4 }, bias: 1.1 },
-      { id: "tax", label: "tax", color: "#6b5b4f", features: { home: 0.0, animal: 0.0, grammar: 0.2 }, bias: 0.6 }
+      { id: "s0", label: "mat", color: "#0e6b62", features: { home: 1.0, animal: 0.8, grammar: 1.0 }, bias: 0.2 },
+      { id: "s1", label: "moon", color: "#3d5a80", features: { home: 0.1, animal: 0.3, grammar: 0.7 }, bias: 1.4 },
+      { id: "s2", label: "server", color: "#b85c38", features: { home: 0.2, animal: 0.0, grammar: 0.4 }, bias: 1.1 },
+      { id: "s3", label: "tax", color: "#6b5b4f", features: { home: 0.0, animal: 0.0, grammar: 0.2 }, bias: 0.6 }
     ],
     completeTitle: "Level complete",
-    completeBody: "“mat” is at or above 80%. The weights now favor the target, and the cross-entropy loss has dropped.",
+    completeBody: "“{target}” is at or above 80%. The weights now favor the target, and the cross-entropy loss has dropped.",
     whyThisMatters: "Placeholder: replace this with your own explanation of how the weights, the scores, and the cross-entropy loss fit together."
   },
 
@@ -680,25 +776,25 @@ const CONFIG = {
     title: "Tune the Temperature",
     goal: "Use a low temperature so the factual word wins a batch, then a high temperature so a lower-ranked word can be drawn.",
     prompt: "The cat sat on the ___",
-    factualId: "mat",
+    factualId: "s0",
     /* Fixed scores. T = 0.05 locks onto "mat". T = 2.00 gives the smaller scores a real share.
        The stable softmax subtracts maxScore before exp, so T = 0.05 does not overflow. */
     tokens: [
-      { id: "mat", label: "mat", score: 3.0, color: "#0e6b62" },
-      { id: "moon", label: "moon", score: 1.6, color: "#3d5a80" },
-      { id: "server", label: "server", score: 0.9, color: "#b85c38" },
-      { id: "tax", label: "tax", score: 0.3, color: "#6b5b4f" }
+      { id: "s0", label: "mat", score: 3.0, color: "#0e6b62" },
+      { id: "s1", label: "moon", score: 1.6, color: "#3d5a80" },
+      { id: "s2", label: "server", score: 0.9, color: "#b85c38" },
+      { id: "s3", label: "tax", score: 0.3, color: "#6b5b4f" }
     ],
     temperature: { min: 0.05, max: 2, step: 0.05, default: 1 },
     batchSize: 20,
     lowTempMax: 0.3,
     lowTempMinShare: 0.9,
     highTempMin: 1.2,
-    creativeIds: ["moon", "server", "tax"],
-    goalLow: "Lower the temperature to 0.30 or below and run a batch of 20. “mat” should win at least 18 of those draws.",
-    goalHigh: "Raise the temperature to 1.20 or above and sample until “moon”, “server”, or “tax” is drawn.",
+    creativeIds: ["s1", "s2", "s3"],
+    goalLow: "Lower the temperature to 0.30 or below and run a batch of 20. “{target}” should win at least 18 of those draws.",
+    goalHigh: "Raise the temperature to 1.20 or above and sample until {alts} is drawn.",
     completeTitle: "Level complete",
-    completeBody: "A low temperature made “mat” win the batch, and a higher temperature let a lower-ranked token through.",
+    completeBody: "A low temperature made “{target}” win the batch, and a higher temperature let a lower-ranked token through.",
     whyThisMatters: "Placeholder: replace this with your own explanation of how temperature changes the probabilities and the samples."
   },
 
@@ -863,12 +959,152 @@ function formatFixed(n, digits) {
   return n.toFixed(digits);
 }
 
+const LEVELS = ["level0", "level1", "level2", "level3", "notes"];
+const CHIP_COLORS = ["#0e6b62", "#3d5a80", "#b85c38", "#6b4c7a", "#8a6a2f", "#1c7a46", "#a33b32", "#1e4d6b"];
+
+/* Same characters always hash to the same id. FNV-1a, then a 4-digit id. */
+function tokenId(text) {
+  let h = 2166136261;
+  const s = String(text);
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 9000 + 1000;
+}
+
+function chipColor(text) {
+  return CHIP_COLORS[tokenId(text) % CHIP_COLORS.length];
+}
+
+function tokenizePrompt(text) {
+  const tokens = [];
+  const src = String(text || "");
+  let i = 0;
+  while (i < src.length) {
+    if (src.startsWith("___", i)) {
+      tokens.push({ text: "___", blank: true });
+      i += 3;
+      continue;
+    }
+    const ch = src.charAt(i);
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (/[0-9A-Za-z\u00C0-\u024F'’_-]/.test(ch) && ch !== "_") {
+      let j = i + 1;
+      while (j < src.length && !src.startsWith("___", j) && /[0-9A-Za-z\u00C0-\u024F'’_-]/.test(src.charAt(j))) j += 1;
+      tokens.push({ text: src.slice(i, j), blank: false });
+      i = j;
+      continue;
+    }
+    tokens.push({ text: ch, blank: false });
+    i += 1;
+  }
+  return tokens;
+}
+
+function quoteList(items) {
+  const quoted = items.map(function (word) { return "“" + word + "”"; });
+  if (quoted.length <= 1) return quoted[0] || "";
+  if (quoted.length === 2) return quoted[0] + " or " + quoted[1];
+  return quoted.slice(0, -1).join(", ") + ", or " + quoted[quoted.length - 1];
+}
+
+function fillCopy(template) {
+  const words = CONFIG.level1.tokens.map(function (token) { return token.label; });
+  return String(template)
+    .replaceAll("{target}", words[0])
+    .replaceAll("{alts}", quoteList(words.slice(1)));
+}
+
+function setCloze(paragraph, blank, prompt) {
+  const text = String(prompt || "");
+  const at = text.indexOf("___");
+  paragraph.textContent = "";
+  if (at === -1) {
+    paragraph.appendChild(document.createTextNode(text ? text + " " : ""));
+    paragraph.appendChild(blank);
+    return;
+  }
+  paragraph.appendChild(document.createTextNode(text.slice(0, at)));
+  paragraph.appendChild(blank);
+  paragraph.appendChild(document.createTextNode(text.slice(at + 3)));
+}
+
+function syncLabels() {
+  ui.l1Goal.textContent = fillCopy(CONFIG.level1.goal);
+  ui.l1CompleteBody.textContent = fillCopy(CONFIG.level1.completeBody);
+  ui.l1LossCaption.textContent = "L for “" + CONFIG.level1.tokens[0].label + "”";
+  setCloze(ui.l1Cloze, ui.l1Blank, CONFIG.level1.prompt);
+  CONFIG.level1.tokens.forEach(function (token) {
+    ui.l1Names[token.id].textContent = token.label;
+  });
+  ui.l2CompleteBody.textContent = fillCopy(CONFIG.level2.completeBody);
+  ui.l2GoalLowText.textContent = fillCopy(CONFIG.level2.goalLow);
+  ui.l2GoalHighText.textContent = fillCopy(CONFIG.level2.goalHigh);
+  setCloze(ui.l2Cloze, ui.l2Blank, CONFIG.level2.prompt);
+  CONFIG.level2.tokens.forEach(function (token, index) {
+    ui.l2Names[token.id].textContent = token.label;
+    ui.l2ScoreChips[index].textContent = token.label + "  " + formatFixed(token.score, 1);
+  });
+}
+
+function scenarioKey(prompt, words) {
+  return prompt + "\n" + words.join("\n");
+}
+
+function formIsApplied(prompt, words) {
+  if (!state.applied) return false;
+  return scenarioKey(state.applied.prompt, state.applied.words) === scenarioKey(prompt, words);
+}
+
+function applyScenario(prompt, words) {
+  const cleanPrompt = String(prompt || "").trim();
+  const cleanWords = words.map(function (word) { return String(word || "").trim(); });
+  if (!cleanPrompt || cleanWords.length !== 4 || cleanWords.some(function (word) { return !word; })) return false;
+  const seen = Object.create(null);
+  for (let i = 0; i < cleanWords.length; i++) {
+    const key = cleanWords[i].toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = true;
+  }
+  CONFIG.level1.prompt = cleanPrompt;
+  CONFIG.level2.prompt = cleanPrompt;
+  cleanWords.forEach(function (word, index) {
+    CONFIG.level1.tokens[index].label = word;
+    CONFIG.level2.tokens[index].label = word;
+  });
+  state.applied = { prompt: cleanPrompt, words: cleanWords.slice() };
+  syncLabels();
+  resetLevel1();
+  resetLevel2Play();
+  return true;
+}
+
+function resetLevel2Play() {
+  state.sampleRun += 1;
+  setSampling(false);
+  state.l2.goalLow = false;
+  state.l2.goalHigh = false;
+  CONFIG.level2.tokens.forEach(function (token) { state.l2.tally[token.id] = 0; });
+  state.l2.total = 0;
+  state.l2.lastIndex = -1;
+  ui.l2Temp.value = String(CONFIG.level2.temperature.default);
+  ui.l2Status.textContent = "No tokens sampled yet.";
+  updateTally();
+  updateLevel2Probs();
+  updateLevel2Goals();
+}
+
 /* ============================================================
    STATE + UI
    ============================================================ */
 const ui = {};
 const state = {
-  level: "level1",
+  level: "level0",
+  applied: null,
   l2: {
     tally: {},
     total: 0,
@@ -923,7 +1159,7 @@ function checkMark(open) {
 
 function selectTab(id, focusTab) {
   state.level = id;
-  ["level1", "level2", "level3", "notes"].forEach(function (key) {
+  LEVELS.forEach(function (key) {
     const on = key === id;
     ui.tabs[key].setAttribute("aria-selected", on ? "true" : "false");
     ui.tabs[key].tabIndex = on ? 0 : -1;
@@ -987,7 +1223,7 @@ function updateLevel1() {
   ui.l1Loss.setAttribute("data-loss", String(loss));
   ui.l1LossFormula.textContent = "";
   ui.l1LossFormula.appendChild(document.createTextNode("L = −ln(p"));
-  ui.l1LossFormula.appendChild(sub(cfg.targetId));
+  ui.l1LossFormula.appendChild(sub(cfg.tokens[targetIndex].label));
   ui.l1LossFormula.appendChild(document.createTextNode(") = −ln(" + formatFixed(pTarget, 4) + ") = " + formatFixed(loss, 3)));
   const meter = Math.max(0, Math.min(1, loss / cfg.lossMeterMax));
   ui.l1Meter.style.width = (meter * 100).toFixed(2) + "%";
@@ -999,7 +1235,7 @@ function updateLevel1() {
   const lossWasHidden = ui.l1Banner.hidden;
   ui.l1Banner.hidden = !won;
   if (won && lossWasHidden) ui.l1Banner.scrollIntoView({ block: "nearest" });
-  ui.l1Progress.textContent = "“" + cfg.targetId + "” is at " + formatPct(pTarget) + ". Goal: " + formatPct(cfg.goalProbability) + ".";
+  ui.l1Progress.textContent = "“" + cfg.tokens[targetIndex].label + "” is at " + formatPct(pTarget) + ". Goal: " + formatPct(cfg.goalProbability) + ".";
 }
 
 function resetLevel1() {
@@ -1128,7 +1364,8 @@ function playDraws(draws, temperature) {
       ui.l2Banner.scrollIntoView({ block: "nearest" });
     }
     if (isBatch) {
-      ui.l2Status.textContent = "Batch at T = " + formatFixed(temperature, 2) + ": “" + cfg.factualId + "” won " + matInBatch + " of " + draws.length + ".";
+      const factual = cfg.tokens.filter(function (token) { return token.id === cfg.factualId; })[0];
+      ui.l2Status.textContent = "Batch at T = " + formatFixed(temperature, 2) + ": “" + factual.label + "” won " + matInBatch + " of " + draws.length + ".";
     } else {
       ui.l2Status.textContent = "Sampled “" + cfg.tokens[draws[0]].label + "” at T = " + formatFixed(temperature, 2) + ".";
     }
@@ -1262,6 +1499,7 @@ function build() {
   ui.tabs = {};
   ui.panels = {};
   const order = [
+    ["level0", CONFIG.level0],
     ["level1", CONFIG.level1],
     ["level2", CONFIG.level2],
     ["level3", CONFIG.level3],
@@ -1284,7 +1522,7 @@ function build() {
     tabs.appendChild(tab);
   });
   tabs.addEventListener("keydown", function (event) {
-    const keys = ["level1", "level2", "level3", "notes"];
+    const keys = LEVELS;
     const index = keys.indexOf(state.level);
     let next = index;
     if (event.key === "ArrowRight") next = (index + 1) % keys.length;
@@ -1298,12 +1536,232 @@ function build() {
   root.appendChild(tabs);
 
   const main = el("main");
+  main.appendChild(buildLevel0());
   main.appendChild(buildLevel1());
   main.appendChild(buildLevel2());
   main.appendChild(buildLevel3());
   main.appendChild(buildNotes());
   main.appendChild(el("footer", { text: CONFIG.footer }));
   root.appendChild(main);
+}
+
+function makeChip(text, options) {
+  const opts = options || {};
+  const id = tokenId(text);
+  const chip = el("span", { class: "tok" + (opts.blank ? " is-blank" : "") + (opts.target ? " is-target" : "") + (opts.dup ? " is-dup" : "") });
+  if (!opts.blank) chip.style.background = chipColor(text);
+  chip.appendChild(el("span", { class: "tok-text", text: text }));
+  chip.appendChild(el("span", { class: "tok-id", text: (opts.target ? "target · " : "") + "id " + id }));
+  chip.setAttribute("data-token-id", String(id));
+  return chip;
+}
+
+function level0Form() {
+  return {
+    prompt: ui.l0Prompt.value,
+    words: ui.l0Words.map(function (input) { return input.value; })
+  };
+}
+
+function validateLevel0(form) {
+  const cfg = CONFIG.level0;
+  const prompt = form.prompt.trim();
+  const words = form.words.map(function (word) { return word.trim(); });
+  const errors = [];
+  if (!prompt) errors.push("The prompt is empty.");
+  else if (prompt.length > cfg.maxPromptLength) errors.push("Keep the prompt under " + cfg.maxPromptLength + " characters.");
+  words.forEach(function (word, index) {
+    if (!word) errors.push(cfg.candidateLabels[index] + " is empty.");
+    else if (word.length > cfg.maxWordLength) errors.push("Keep “" + word + "” under " + cfg.maxWordLength + " characters.");
+  });
+  const seen = Object.create(null);
+  words.forEach(function (word, index) {
+    if (!word) return;
+    const key = word.toLowerCase();
+    if (seen[key] != null) errors.push("“" + word + "” repeats " + cfg.candidateLabels[seen[key]] + ".");
+    else seen[key] = index;
+  });
+  return { prompt: prompt, words: words, errors: errors };
+}
+
+function renderLevel0() {
+  const cfg = CONFIG.level0;
+  const form = level0Form();
+  const trimmedPrompt = form.prompt.trim();
+  const tokens = trimmedPrompt ? tokenizePrompt(form.prompt) : [];
+  ui.l0PromptChips.textContent = "";
+  if (!tokens.length) {
+    ui.l0PromptChips.appendChild(el("span", { class: "tok-empty", text: "Tokens appear as you type." }));
+  } else {
+    tokens.forEach(function (token) {
+      ui.l0PromptChips.appendChild(makeChip(token.text, { blank: token.blank }));
+    });
+  }
+  ui.l0Count.textContent = tokens.length + (tokens.length === 1 ? " token" : " tokens");
+
+  const trimmedWords = form.words.map(function (word) { return word.trim(); });
+  const counts = Object.create(null);
+  trimmedWords.forEach(function (word) {
+    if (!word) return;
+    const key = word.toLowerCase();
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  ui.l0WordChips.textContent = "";
+  trimmedWords.forEach(function (word, index) {
+    if (!word) {
+      const empty = el("span", { class: "tok-empty", text: cfg.candidateLabels[index] });
+      ui.l0WordChips.appendChild(empty);
+      return;
+    }
+    ui.l0WordChips.appendChild(makeChip(word, {
+      target: index === 0,
+      dup: counts[word.toLowerCase()] > 1
+    }));
+  });
+
+  const match = cfg.presets.filter(function (preset) {
+    return preset.prompt === trimmedPrompt && preset.words.every(function (word, index) { return word === trimmedWords[index]; });
+  })[0];
+  ui.l0PresetButtons.forEach(function (button) {
+    button.classList.toggle("is-selected", !!match && button.getAttribute("data-preset") === match.id);
+  });
+  const applied = formIsApplied(trimmedPrompt, trimmedWords);
+  ui.l0Sync.textContent = applied
+    ? "Level 1 and Level 2 are using this prompt."
+    : "Pick a preset, or choose Continue to Level 1, to send these words on.";
+}
+
+function useLevel0Preset(preset) {
+  ui.l0Prompt.value = preset.prompt;
+  preset.words.forEach(function (word, index) { ui.l0Words[index].value = word; });
+  ui.l0Error.textContent = "";
+  ui.l0Prompt.classList.remove("is-invalid");
+  ui.l0Words.forEach(function (input) { input.classList.remove("is-invalid"); });
+  applyScenario(preset.prompt, preset.words);
+  renderLevel0();
+}
+
+function continueFromLevel0() {
+  const checked = validateLevel0(level0Form());
+  ui.l0Prompt.classList.toggle("is-invalid", !checked.prompt);
+  const seen = Object.create(null);
+  ui.l0Words.forEach(function (input, index) {
+    const word = checked.words[index];
+    const key = word.toLowerCase();
+    const dup = !!word && seen[key];
+    if (word) seen[key] = true;
+    input.classList.toggle("is-invalid", !word || dup);
+  });
+  if (checked.errors.length) {
+    ui.l0Error.textContent = checked.errors[0];
+    renderLevel0();
+    return;
+  }
+  ui.l0Error.textContent = "";
+  if (!formIsApplied(checked.prompt, checked.words)) applyScenario(checked.prompt, checked.words);
+  renderLevel0();
+  selectTab("level1", false);
+}
+
+function buildLevel0() {
+  const cfg = CONFIG.level0;
+  const panel = el("section", {
+    class: "panel",
+    id: "panel-level0",
+    role: "tabpanel",
+    "aria-labelledby": "tab-level0"
+  });
+  ui.panels.level0 = panel;
+  panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
+  panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+
+  ui.l0PresetButtons = [];
+  const presets = el("div", { class: "presets", id: "l0-presets" });
+  cfg.presets.forEach(function (preset) {
+    const button = el("button", {
+      type: "button",
+      class: "preset",
+      id: "l0-preset-" + preset.id,
+      "data-preset": preset.id,
+      text: preset.label
+    });
+    button.addEventListener("click", function () { useLevel0Preset(preset); });
+    ui.l0PresetButtons.push(button);
+    presets.appendChild(button);
+  });
+  panel.appendChild(presets);
+
+  ui.l0Prompt = el("input", {
+    type: "text",
+    id: "l0-prompt",
+    value: cfg.presets[0].prompt,
+    maxlength: String(cfg.maxPromptLength),
+    autocomplete: "off",
+    "aria-label": cfg.promptLabel
+  });
+  ui.l0Prompt.addEventListener("input", function () {
+    ui.l0Error.textContent = "";
+    ui.l0Prompt.classList.remove("is-invalid");
+    renderLevel0();
+  });
+  const promptCard = el("div", { class: "card" },
+    el("h3", { text: cfg.promptLabel }),
+    el("label", { class: "prompt-field" }, ui.l0Prompt),
+    el("p", { class: "hint", text: "Use ___ for the blank, or stop at the end of the phrase." })
+  );
+
+  ui.l0Words = [];
+  const wordGrid = el("div", { class: "word-grid", id: "l0-words" });
+  cfg.candidateLabels.forEach(function (label, index) {
+    const input = el("input", {
+      type: "text",
+      id: "l0-word-" + index,
+      value: cfg.presets[0].words[index],
+      maxlength: String(cfg.maxWordLength),
+      autocomplete: "off",
+      "aria-label": label
+    });
+    input.addEventListener("input", function () {
+      ui.l0Error.textContent = "";
+      input.classList.remove("is-invalid");
+      renderLevel0();
+    });
+    ui.l0Words.push(input);
+    wordGrid.appendChild(el("label", { class: "field" + (index === 0 ? " is-target" : "") }, label, input));
+  });
+  const wordCard = el("div", { class: "card" },
+    el("h3", { text: "Four next words" }),
+    el("p", { class: "hint", text: cfg.candidateHint }),
+    wordGrid
+  );
+
+  ui.l0Error = el("p", { class: "l0-error", id: "l0-error", role: "alert" });
+  ui.l0Sync = el("p", { class: "hint", id: "l0-sync" });
+  const continueButton = el("button", { type: "button", class: "btn", id: "l0-continue", text: cfg.continueLabel });
+  continueButton.addEventListener("click", continueFromLevel0);
+
+  ui.l0PromptChips = el("div", { class: "tok-row", id: "l0-prompt-chips" });
+  ui.l0Count = el("p", { class: "sum-line", id: "l0-count" });
+  ui.l0WordChips = el("div", { class: "tok-row", id: "l0-word-chips" });
+  const preview = el("div", { class: "card" },
+    el("h3", { text: "Live tokenization preview" }),
+    el("p", { class: "hint", text: cfg.hint }),
+    ui.l0PromptChips,
+    ui.l0Count,
+    el("p", { class: "hint", text: "Candidate next tokens" }),
+    ui.l0WordChips
+  );
+
+  panel.appendChild(el("div", { class: "layout" },
+    el("div", {}, promptCard, wordCard, ui.l0Error, ui.l0Sync, el("div", { class: "btn-row" }, continueButton)),
+    preview
+  ));
+  panel.appendChild(el("aside", { class: "why", id: "l0-why" },
+    el("h3", { text: "Why this matters" }),
+    el("p", { text: cfg.whyThisMatters })
+  ));
+  return panel;
 }
 
 function buildLevel1() {
@@ -1318,23 +1776,25 @@ function buildLevel1() {
 
   panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
   panel.appendChild(el("h2", { text: cfg.title }));
-  panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+  ui.l1Goal = el("p", { class: "goal-line", id: "l1-goal" });
+  panel.appendChild(ui.l1Goal);
 
   const bannerBody = el("div");
   bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
-  bannerBody.appendChild(el("p", { text: cfg.completeBody }));
+  ui.l1CompleteBody = el("p", { id: "l1-complete-body" });
+  bannerBody.appendChild(ui.l1CompleteBody);
   const next = el("button", { type: "button", class: "btn", id: "l1-next", text: "Next Level" });
   next.addEventListener("click", function () { selectTab("level2", false); });
   ui.l1Banner = el("div", { class: "banner", id: "l1-banner", role: "status" }, checkMark(false), bannerBody, next);
   ui.l1Banner.hidden = true;
   panel.appendChild(ui.l1Banner);
 
-  const parts = cfg.prompt.split("___");
   ui.l1Blank = el("span", { class: "blank", id: "l1-blank", text: "___" });
   ui.l1BlankMeta = el("p", { class: "blank-meta", id: "l1-blank-meta" });
+  ui.l1Cloze = el("p", { class: "cloze", id: "l1-cloze" });
   const promptCard = el("div", { class: "card" },
     el("h3", { text: "Prompt" }),
-    el("p", { class: "cloze" }, parts[0] || cfg.prompt, parts.length > 1 ? ui.l1Blank : null, parts[1] || ""),
+    ui.l1Cloze,
     ui.l1BlankMeta
   );
 
@@ -1388,7 +1848,7 @@ function buildLevel1() {
   ui.l1Progress = el("p", { class: "hint", id: "l1-progress" });
   const lossCard = el("div", { class: "card", id: "l1-loss-card" },
     el("h3", { text: "Cross-Entropy Loss / Error" }),
-    el("div", { class: "readout" }, el("span", { text: "L for “" + cfg.targetId + "”" }), ui.l1Loss),
+    el("div", { class: "readout" }, (ui.l1LossCaption = el("span", { id: "l1-loss-caption" })), ui.l1Loss),
     el("div", { class: "meter", "aria-hidden": "true" }, ui.l1Meter),
     ui.l1LossFormula,
     ui.l1Progress,
@@ -1398,6 +1858,7 @@ function buildLevel1() {
   ui.l1Fills = {};
   ui.l1Probs = {};
   ui.l1Scores = {};
+  ui.l1Names = {};
   const bars = el("div", { class: "bars" });
   cfg.tokens.forEach(function (token) {
     const fill = el("span", { class: "fill" });
@@ -1410,10 +1871,12 @@ function buildLevel1() {
       track.appendChild(tick);
     }
     const prob = el("span", { class: "pct", id: "l1-prob-" + token.id, text: "—" });
+    const nameText = el("span", { id: "l1-name-" + token.id, text: token.label });
     ui.l1Fills[token.id] = fill;
     ui.l1Probs[token.id] = prob;
+    ui.l1Names[token.id] = nameText;
     bars.appendChild(el("div", { class: "bar-row" },
-      el("span", { class: "token-name", text: token.label }, token.id === cfg.targetId ? el("small", { text: "target" }) : null),
+      el("span", { class: "token-name" }, nameText, token.id === cfg.targetId ? el("small", { text: "target" }) : null),
       track,
       prob
     ));
@@ -1457,19 +1920,20 @@ function buildLevel2() {
 
   const bannerBody = el("div");
   bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
-  bannerBody.appendChild(el("p", { text: cfg.completeBody }));
+  ui.l2CompleteBody = el("p", { id: "l2-complete-body" });
+  bannerBody.appendChild(ui.l2CompleteBody);
   const next = el("button", { type: "button", class: "btn", id: "l2-next", text: "Next Level" });
   next.addEventListener("click", function () { selectTab("level3", false); });
   ui.l2Banner = el("div", { class: "banner", id: "l2-banner", role: "status" }, checkMark(false), bannerBody, next);
   ui.l2Banner.hidden = true;
   panel.appendChild(ui.l2Banner);
 
-  const parts = cfg.prompt.split("___");
   ui.l2Blank = el("span", { class: "blank", id: "l2-blank", text: "___" });
   ui.l2BlankMeta = el("p", { class: "blank-meta", id: "l2-blank-meta" });
+  ui.l2Cloze = el("p", { class: "cloze", id: "l2-cloze" });
   const promptCard = el("div", { class: "card" },
     el("h3", { text: "Prompt" }),
-    el("p", { class: "cloze" }, parts[0] || cfg.prompt, parts.length > 1 ? ui.l2Blank : null, parts[1] || ""),
+    ui.l2Cloze,
     ui.l2BlankMeta
   );
 
@@ -1484,9 +1948,12 @@ function buildLevel2() {
     "aria-label": "Temperature"
   });
   ui.l2Temp.addEventListener("input", updateLevel2Probs);
-  const chips = el("div", { class: "chips" });
+  const chips = el("div", { class: "chips", id: "l2-score-chips" });
+  ui.l2ScoreChips = [];
   cfg.tokens.forEach(function (token) {
-    chips.appendChild(el("span", { class: "chip", text: token.label + "  " + formatFixed(token.score, 1) }));
+    const chip = el("span", { class: "chip", text: token.label + "  " + formatFixed(token.score, 1) });
+    ui.l2ScoreChips.push(chip);
+    chips.appendChild(chip);
   });
   ui.l2SampleOne = el("button", { type: "button", class: "btn", id: "l2-sample-one", text: "Sample Next Token" });
   ui.l2SampleBatch = el("button", { type: "button", class: "btn secondary", id: "l2-sample-batch", text: "Sample " + cfg.batchSize + " Times" });
@@ -1495,8 +1962,10 @@ function buildLevel2() {
   ui.l2SampleBatch.addEventListener("click", sampleBatch);
   ui.l2Clear.addEventListener("click", clearTally);
   ui.l2Status = el("p", { class: "status-line", id: "l2-status", text: "No tokens sampled yet." });
-  ui.l2GoalLow = el("li", { id: "l2-goal-low" }, checkMark(true), el("p", { text: cfg.goalLow }));
-  ui.l2GoalHigh = el("li", { id: "l2-goal-high" }, checkMark(true), el("p", { text: cfg.goalHigh }));
+  ui.l2GoalLowText = el("p");
+  ui.l2GoalHighText = el("p");
+  ui.l2GoalLow = el("li", { id: "l2-goal-low" }, checkMark(true), ui.l2GoalLowText);
+  ui.l2GoalHigh = el("li", { id: "l2-goal-high" }, checkMark(true), ui.l2GoalHighText);
   panel.appendChild(el("ul", { class: "goals" }, ui.l2GoalLow, ui.l2GoalHigh));
   const controlCard = el("div", { class: "card" },
     el("h3", { text: "Temperature" }),
@@ -1516,17 +1985,20 @@ function buildLevel2() {
   ui.l2Probs = {};
   ui.l2Tally = {};
   ui.l2Rows = {};
+  ui.l2Names = {};
   const bars = el("div", { class: "bars" });
   cfg.tokens.forEach(function (token) {
     const fill = el("span", { class: "fill" });
     fill.style.background = token.color;
     const prob = el("span", { class: "pct", id: "l2-prob-" + token.id, text: "—" });
     const tally = el("small", { id: "l2-tally-" + token.id, text: "0" });
+    const nameText = el("span", { id: "l2-name-" + token.id, text: token.label });
     const row = el("div", { class: "bar-row", id: "l2-row-" + token.id },
-      el("span", { class: "token-name" }, token.label, tally),
+      el("span", { class: "token-name" }, nameText, tally),
       el("div", { class: "track" }, fill),
       prob
     );
+    ui.l2Names[token.id] = nameText;
     ui.l2Fills[token.id] = fill;
     ui.l2Probs[token.id] = prob;
     ui.l2Tally[token.id] = tally;
@@ -1708,12 +2180,18 @@ function buildNotes() {
 }
 
 build();
+state.applied = {
+  prompt: CONFIG.level0.presets[0].prompt,
+  words: CONFIG.level0.presets[0].words.slice()
+};
+syncLabels();
+renderLevel0();
 updateLevel1();
 updateLevel2Probs();
 updateTally();
 updateLevel2Goals();
 updateLevel3();
-selectTab("level1", false);
+selectTab("level0", false);
 </script>
 </body>
 </html>
