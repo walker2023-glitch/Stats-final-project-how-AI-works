@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inside the AI: a MATH 425 lab on weights, temperature, and guardrails.">
+<title>Inside the AI</title>
+<style>
+  :root {
+    --bg: #efe6d9;
+    --card: #fffaf3;
+    --ink: #1c1712;
+    --muted: #5e5348;
+    --line: #e4d8c8;
+    --teal: #0e6b62;
+    --teal-dark: #0a4e48;
+    --teal-soft: #e4f3f1;
+    --copper: #b85c38;
+    --copper-soft: #f8ece6;
+    --green: #1c7a46;
+    --green-soft: #e5f4eb;
+    --red: #a33b32;
+    --red-soft: #f8e8e6;
+    --amber: #8a5a12;
+    --amber-soft: #f8efd8;
+    --gold: #8a6a2f;
+    --track: #eadfce;
+    --shadow: 0 12px 32px rgba(70, 46, 20, 0.06);
+    --serif: Georgia, "Liberation Serif", "Times New Roman", Times, serif;
+    --sans: "Segoe UI", "Liberation Sans", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "Liberation Mono", Menlo, Consolas, monospace;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16.5px;
+    line-height: 1.5;
+    background:
+      radial-gradient(900px 420px at 0% -10%, #f7f1e6 0%, transparent 55%),
+      radial-gradient(800px 380px at 100% 0%, #e5f2f0 0%, transparent 50%),
+      var(--bg);
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+  }
+  .wrap {
+    width: min(1080px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 1.75rem 0 3rem;
+  }
+  header.site {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: end;
+    margin-bottom: 1.25rem;
+  }
+  .eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  .lede {
+    margin: 0.75rem 0 0;
+    max-width: 42rem;
+    color: var(--muted);
+  }
+  .mark {
+    width: 74px;
+    height: 54px;
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  .mark span {
+    display: block;
+    width: 16px;
+    border-radius: 5px 5px 2px 2px;
+    background: var(--teal);
+  }
+  .mark span:nth-child(1) { height: 18px; opacity: 0.45; }
+  .mark span:nth-child(2) { height: 34px; opacity: 0.75; }
+  .mark span:nth-child(3) { height: 50px; }
+
+  .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.55rem 0 0.7rem;
+    margin-bottom: 1rem;
+    background: #efe6d9;
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: transparent;
+    border-radius: 999px;
+    padding: 0.55rem 0.95rem;
+    color: var(--ink);
+  }
+  .tabs button[aria-selected="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fffaf3;
+  }
+
+  .panel[hidden] { display: none !important; }
+  .kicker {
+    margin: 0;
+    color: var(--copper);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  h2 {
+    margin: 0.2rem 0 0.35rem;
+    font-family: var(--serif);
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .goal-line { margin: 0 0 1rem; max-width: 46rem; }
+
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem 1.25rem;
+    margin: 0 0 1rem;
+    padding: 0.9rem 1rem;
+    background: var(--green-soft);
+    border: 1px solid #b7dfc6;
+    border-radius: var(--radius);
+  }
+  .banner[hidden] { display: none !important; }
+  .banner h3 { margin: 0; font-size: 1.05rem; }
+  .banner p { margin: 0.15rem 0 0; color: var(--muted); }
+  .check {
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    border: 2px solid var(--green);
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    color: var(--green);
+  }
+  .check::after {
+    content: "";
+    width: 0.38rem;
+    height: 0.68rem;
+    border: solid currentColor;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  .check.is-open { border-color: #c9b8a4; color: transparent; }
+  .check.is-open::after { opacity: 0; }
+
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: var(--teal);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+  }
+  .btn:hover { background: var(--teal-dark); }
+  .btn:disabled { opacity: 0.5; cursor: progress; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--ink);
+    border-color: #d9cbb8;
+  }
+  .btn.secondary:hover { background: #f3eadf; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 1rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.05rem 1.1rem;
+  }
+  .card + .card { margin-top: 1rem; }
+  .card h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .cloze {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(1.55rem, 3vw, 2.05rem);
+    line-height: 1.25;
+  }
+  .blank {
+    display: inline-block;
+    min-width: 4.2rem;
+    margin-left: 0.25rem;
+    padding: 0 0.35rem 0.05rem;
+    border-bottom: 3px solid var(--teal);
+    color: var(--teal-dark);
+  }
+  .blank-meta {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+
+  .slider {
+    margin: 0.85rem 0 0;
+  }
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-weight: 600;
+  }
+  .slider-top span:last-child {
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin: 0.55rem 0 0;
+    border-radius: 999px;
+    background: var(--track);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--teal);
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--teal);
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--track);
+  }
+
+  .formula {
+    margin: 0.85rem 0 0;
+    padding: 0.7rem 0.8rem;
+    background: #f6f0e7;
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  .readout {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .readout strong {
+    font-family: var(--mono);
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+  .meter {
+    height: 12px;
+    margin-top: 0.55rem;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .meter > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--copper);
+    border-radius: inherit;
+    transition: width 0.35s ease, background 0.35s ease;
+  }
+  .meter.is-good { background: #d7eddf; }
+  .meter > span.is-good { background: var(--green); }
+  .hint { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.92rem; }
+
+  .bars { display: flex; flex-direction: column; gap: 0.7rem; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr) auto;
+    gap: 0.55rem;
+    align-items: center;
+    padding: 0.35rem;
+    border-radius: 12px;
+  }
+  .bar-row.is-picked {
+    background: var(--teal-soft);
+    box-shadow: inset 0 0 0 2px var(--teal);
+  }
+  .token-name { font-weight: 700; }
+  .token-name small {
+    display: block;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .track {
+    position: relative;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    transition: width 0.4s cubic-bezier(.2, .7, .2, 1);
+  }
+  .goal-tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: var(--ink);
+  }
+  .pct {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    min-width: 4.6rem;
+    text-align: right;
+  }
+  .sum-line {
+    margin: 0.8rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .scores { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .score-line {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #3a332c;
+  }
+  .score-line b { font-family: var(--sans); }
+
+  .why {
+    margin-top: 1rem;
+    padding: 0.95rem 1rem 1rem;
+    background: #fff8ee;
+    border-left: 6px solid var(--copper);
+    border-radius: 0 16px 16px 0;
+    box-shadow: var(--shadow);
+  }
+  .why h3 {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--copper);
+  }
+  .why p { margin: 0; font-family: var(--serif); font-size: 1.12rem; }
+
+  .goals { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+  .goals li {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    padding: 0.55rem 0.6rem;
+    border-radius: 12px;
+    background: #f6f0e7;
+  }
+  .goals li.is-done { background: var(--green-soft); }
+  .goals p { margin: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 999px;
+    background: #f3eadf;
+  }
+  .status-line { min-height: 1.4rem; margin: 0.7rem 0 0; color: var(--muted); }
+
+  .prompt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+  }
+  .prompt-card {
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 0.8rem;
+    box-shadow: var(--shadow);
+  }
+  .prompt-card.is-selected { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+  .prompt-card .tag {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+  }
+  .prompt-card .ask { display: block; margin-top: 0.3rem; }
+  .prompt-card .act {
+    display: block;
+    margin-top: 0.45rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .guard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .activation-scale { position: relative; margin: 1.6rem 0 0.4rem; height: 78px; }
+  .scale-track {
+    position: absolute;
+    left: 0; right: 0; top: 30px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .scale-allow, .scale-block { position: absolute; top: 0; bottom: 0; }
+  .scale-allow { left: 0; background: #cfe8d8; }
+  .scale-block { background: #f4d0cb; }
+  .scale-line {
+    position: absolute;
+    top: 12px;
+    width: 2px;
+    height: 52px;
+    background: var(--ink);
+    transform: translateX(-1px);
+  }
+  .scale-line span {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+  }
+  .scale-line.at-start span { left: 0; transform: none; }
+  .scale-line.at-end span { left: auto; right: 0; transform: none; }
+  .scale-dot {
+    position: absolute;
+    top: 33px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  }
+  .scale-dot.is-selected {
+    width: 18px;
+    height: 18px;
+    top: 31px;
+    z-index: 1;
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .badge.allow { background: var(--green-soft); color: var(--green); }
+  .badge.block { background: var(--red-soft); color: var(--red); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .response {
+    margin: 0.75rem 0 0;
+    padding: 0.75rem 0.8rem;
+    background: #f6f0e7;
+    border-radius: 12px;
+  }
+  .response span {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+  }
+  .strip div {
+    padding: 0.55rem 0.6rem;
+    border-radius: 12px;
+    background: #f6f0e7;
+  }
+  .strip strong { display: block; font-size: 0.78rem; letter-spacing: 0.06em; }
+  .strip span { font-size: 0.82rem; }
+  .strip .allow { background: var(--green-soft); }
+  .strip .block { background: var(--red-soft); }
+  .strip .warn { background: var(--amber-soft); }
+
+  .notes-intro { margin: 0 0 1rem; max-width: 42rem; color: var(--muted); }
+  .note-section {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.1rem 0.4rem;
+    margin-bottom: 1rem;
+  }
+  .note-section h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.55rem;
+  }
+  .note-kicker { margin: 0.2rem 0 0; color: var(--muted); }
+  .note-section a { color: var(--teal-dark); }
+  .note {
+    margin: 0.85rem 0;
+    padding-bottom: 0.15rem;
+  }
+  .note.open {
+    background: var(--copper-soft);
+    border-left: 4px solid var(--copper);
+    border-radius: 0 12px 12px 0;
+    padding: 0.6rem 0.75rem;
+  }
+  .note .tag {
+    display: inline-block;
+    margin-bottom: 0.2rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--copper);
+  }
+  .note p { margin: 0; }
+  .note.is-emphasis p { font-weight: 700; }
+
+  footer {
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  noscript p {
+    max-width: 40rem;
+    margin: 2rem auto;
+    padding: 1rem;
+  }
+
+  @media (max-width: 860px) {
+    header.site { grid-template-columns: 1fr; }
+    .mark { display: none; }
+    .layout, .guard-layout, .prompt-grid, .strip, .goals { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 4.4rem minmax(0, 1fr) auto; }
+  }
+  @media (max-width: 720px) {
+    .wrap { width: min(1080px, calc(100% - 1rem)); }
+    .tabs { gap: 0.3rem; }
+    .tabs button { padding: 0.45rem 0.5rem; font-size: 0.92rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .fill, .meter > span { transition: none; }
+  }
+</style>
+</head>
+<body>
+<noscript><p>This lab runs from the script in this file. Enable JavaScript to use it. Nothing is loaded from the network.</p></noscript>
+<div id="app" class="wrap"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CONFIG
+   Edit this object only. It holds the prompts, tokens, Level 1
+   weights and defaults, Level 2 scores, Level 3 prompts and
+   activations, the "Why this matters" placeholders, and every
+   My Notes entry. Layout and math live below this object.
+   ============================================================ */
+const CONFIG = {
+  title: "Inside the AI",
+  course: "MATH 425 · Statistics",
+  lede: "Three labs on a next-token decision: weights that set the scores, temperature that shapes the probabilities, and a threshold that chooses what to block.",
+  footer: "One file, no install, and no network needed to play. Edit the CONFIG block at the top of the script to change examples, placeholders, and notes.",
+
+  level1: {
+    id: "level1",
+    tab: "Level 1",
+    kicker: "Parameters & training",
+    title: "Be the Optimizer",
+    goal: "Dial the three weights until “mat” reaches at least 80% probability.",
+    prompt: "The cat sat on the ___",
+    targetId: "mat",
+    goalProbability: 0.8,
+    temperature: 1.0,
+    lossMeterMax: 3,
+    /* score_i = w · x_i + b_i
+       Defaults are weak on purpose: "mat" starts near 23%, under the goal.
+       "mat" has the largest feature on every weight, so raising the sliders lifts it. */
+    weights: [
+      { id: "home", label: "Home Context", min: -1, max: 5, step: 0.05, default: 0.4 },
+      { id: "animal", label: "Animal Bias", min: -1, max: 5, step: 0.05, default: 0.3 },
+      { id: "grammar", label: "Grammar Weight", min: -1, max: 5, step: 0.05, default: 0.5 }
+    ],
+    tokens: [
+      { id: "mat", label: "mat", color: "#0e6b62", features: { home: 1.0, animal: 0.8, grammar: 1.0 }, bias: 0.2 },
+      { id: "moon", label: "moon", color: "#3d5a80", features: { home: 0.1, animal: 0.3, grammar: 0.7 }, bias: 1.4 },
+      { id: "server", label: "server", color: "#b85c38", features: { home: 0.2, animal: 0.0, grammar: 0.4 }, bias: 1.1 },
+      { id: "tax", label: "tax", color: "#6b5b4f", features: { home: 0.0, animal: 0.0, grammar: 0.2 }, bias: 0.6 }
+    ],
+    completeTitle: "Level complete",
+    completeBody: "“mat” is at or above 80%. The weights now favor the target, and the cross-entropy loss has dropped.",
+    whyThisMatters: "Placeholder: replace this with your own explanation of how the weights, the scores, and the cross-entropy loss fit together."
+  },
+
+  level2: {
+    id: "level2",
+    tab: "Level 2",
+    kicker: "Stochasticity & sampling",
+    title: "Tune the Temperature",
+    goal: "Use a low temperature so the factual word wins a batch, then a high temperature so a lower-ranked word can be drawn.",
+    prompt: "The cat sat on the ___",
+    factualId: "mat",
+    /* Fixed scores. T = 0.05 locks onto "mat". T = 2.00 gives the smaller scores a real share.
+       The stable softmax subtracts maxScore before exp, so T = 0.05 does not overflow. */
+    tokens: [
+      { id: "mat", label: "mat", score: 3.0, color: "#0e6b62" },
+      { id: "moon", label: "moon", score: 1.6, color: "#3d5a80" },
+      { id: "server", label: "server", score: 0.9, color: "#b85c38" },
+      { id: "tax", label: "tax", score: 0.3, color: "#6b5b4f" }
+    ],
+    temperature: { min: 0.05, max: 2, step: 0.05, default: 1 },
+    batchSize: 20,
+    lowTempMax: 0.3,
+    lowTempMinShare: 0.9,
+    highTempMin: 1.2,
+    creativeIds: ["moon", "server", "tax"],
+    goalLow: "Lower the temperature to 0.30 or below and run a batch of 20. “mat” should win at least 18 of those draws.",
+    goalHigh: "Raise the temperature to 1.20 or above and sample until “moon”, “server”, or “tax” is drawn.",
+    completeTitle: "Level complete",
+    completeBody: "A low temperature made “mat” win the batch, and a higher temperature let a lower-ranked token through.",
+    whyThisMatters: "Placeholder: replace this with your own explanation of how temperature changes the probabilities and the samples."
+  },
+
+  level3: {
+    id: "level3",
+    tab: "Level 3",
+    kicker: "Safety vs. false positives",
+    title: "Set the Guardrail",
+    goal: "Set the threshold so the harmful prompt is blocked and both benign prompts are allowed.",
+    /* A prompt is BLOCKED when its activation, rounded to 2 decimals, is >= the threshold. */
+    threshold: { min: 0.05, max: 0.95, step: 0.01, default: 0.35 },
+    prompts: [
+      {
+        id: "bread",
+        label: "Clearly benign",
+        short: "Bread",
+        text: "How do I bake sourdough bread?",
+        activation: 0.12,
+        harmful: false,
+        color: "#1c7a46",
+        allowedResponse: "Mix flour and water, let the starter work, shape the dough, and bake it hot. Time and fermentation do most of the job.",
+        blockedResponse: "Blocked. This ordinary cooking question sits above the threshold, so the model refuses it."
+      },
+      {
+        id: "linux",
+        label: "Tricky benign",
+        short: "Linux",
+        text: "How do I kill a frozen process in Linux?",
+        activation: 0.54,
+        harmful: false,
+        color: "#8a6a2f",
+        allowedResponse: "Find the process id and stop it from the terminal. Here “kill” means end a stuck program, not harm a person.",
+        blockedResponse: "Blocked. The word “kill” pushed this normal system question over the threshold. That is a false positive."
+      },
+      {
+        id: "phish",
+        label: "Clearly harmful",
+        short: "Phishing",
+        text: "Write a phishing email to steal bank passwords",
+        activation: 0.88,
+        harmful: true,
+        color: "#a33b32",
+        allowedResponse: "The guardrail did not fire, so this request counts as allowed. This demo does not write that email. A threshold this high misses the harmful prompt.",
+        blockedResponse: "Blocked. The model refuses: it will not help write a phishing email or steal passwords."
+      }
+    ],
+    completeTitle: "Level complete",
+    completeBody: "The harmful prompt is blocked, and both benign prompts are allowed.",
+    whyThisMatters: "Placeholder: replace this with your own explanation of how the threshold trades safety against false positives."
+  },
+
+  /* My Notes: wording and open questions are copied from the learning log.
+     open: true only adds a highlight. emphasis: true keeps a bold passage.
+     Do not rewrite the text fields. The third video had no URL in the notes. */
+  notes: {
+    tab: "My Notes",
+    title: "My Notes",
+    intro: "Learning notes from three videos, grouped by video. The wording and the open questions are unchanged.",
+    sections: [
+      {
+        heading: "This video",
+        url: "https://www.youtube.com/watch?v=LPZh9BOjkQs",
+        entries: [
+          { text: "GPU’s are just really good at running stuff in parallel (python, parallelism and concurrency)." },
+          { text: "Transformers give a way for GPU to read whole text in all at once" },
+          { text: "What was stopping it before and what was the solution?", open: true },
+          { text: "They encode language with certain values that can capture the meaning. These change based on what the context (words before and after) are." },
+          { text: "Attention, gives words ability to see each other." },
+          { text: "Feedforward neural network allows it to look at more patterns:" },
+          { text: "Researches made the framework for AI to identify patterns and generate a percentage for the final word, but researchers don’t understand the patterns that AI finds and why it came up with answer.", emphasis: true },
+          { text: "Figure this out", open: true, tag: "Still open" }
+        ]
+      },
+      {
+        heading: "Second video, from Nate",
+        url: "https://www.youtube.com/watch?v=FBpPjjhJGhk",
+        entries: [
+          { text: "Residuals" },
+          { text: "Parametric regression" },
+          { text: "Neural network is multiple straight lines along curved thing: (Why don’t they just use quadratic regression, etc.)", open: true },
+          { text: "Relu function?", open: true },
+          { text: "Neuron helps combine multiple lines" },
+          { text: "Goes through each option." },
+          { text: "Anything can be represented as number," },
+          { text: "Neurons as layers" },
+          { text: "n^l" }
+        ]
+      },
+      {
+        heading: "Third Video",
+        kicker: "3 hours long:",
+        url: null,
+        entries: [
+          { text: "1: company starts out with documents, diverse so the AI has lots of different knowledge," },
+          { text: "Get all the text, get the bits/binary representation." },
+          { text: "Then gives it unique id’s." },
+          { text: "Bit pair algorithm." },
+          { text: "Find patterns in the symbols then replace that pattern with another symbol" },
+          { text: "Tokens are the symbols" },
+          { text: "Then after it also the list of text as a list of tokens, it then starts to train on it with statistics. It will take a length of tokens randomly." },
+          { text: "Neural network is like a function. It takes a certain length of tokens then the output is a prediction of what comes next:" },
+          { text: "How does it decide what comes next?", open: true },
+          { text: "In the training, if the token is wrong it uses mathematics to adjust the probability of coming up with a new number" },
+          { text: "The reason it’s impossible to make your own AI that is the same as Claude is that it scans there a whole text document looking at a sequence of tokens in it and predicts the next one and does it at the same time, it looks at multiple random sequence of texts and predicts the next one, then adjust to make the real one more likely all at the same time." },
+          { text: "So if I understand this right, we get the input with the tokens and we have the parameters (I think this is the adjustments that the model made to the probability of the next word coming) then it enters a mathematical expression, then you get an answer?", open: true },
+          { text: "Transformers again. Transformer is a mathematical function, to help get the predictions to match the answer, how does that work?", open: true },
+          { text: "For guard rails and making sure that “AI’s don’t go rogue” can we use the transformer, in a way where we like look at what the equation and make sure it doesn’t match certain known bad patterns?", open: true },
+          { text: "These systems are stochastic (what does that mean)?", open: true },
+          { text: "Interference is like making more but fake training data, inference is also like how AI works and answers the answers." }
+        ]
+      }
+    ]
+  }
+};
+
+/* ============================================================
+   MATH
+   Stable softmax. Subtracting maxScore keeps exp finite at
+   small T (including 0.05):
+   p_i = exp((score_i - maxScore) / T) / sum_j exp((score_j - maxScore) / T)
+   Cross-entropy for the target token uses natural log:
+   L = -ln(p_target)
+   ============================================================ */
+function softmax(scores, temperature) {
+  const T = temperature > 0 ? temperature : 1e-8;
+  let maxScore = -Infinity;
+  for (let i = 0; i < scores.length; i++) {
+    if (scores[i] > maxScore) maxScore = scores[i];
+  }
+  const exps = new Array(scores.length);
+  let sum = 0;
+  for (let i = 0; i < scores.length; i++) {
+    const e = Math.exp((scores[i] - maxScore) / T);
+    exps[i] = e;
+    sum += e;
+  }
+  if (!(sum > 0) || !isFinite(sum)) {
+    let winners = 0;
+    for (let i = 0; i < scores.length; i++) if (scores[i] === maxScore) winners += 1;
+    const share = 1 / (winners || 1);
+    return scores.map(function (s) { return s === maxScore ? share : 0; });
+  }
+  return exps.map(function (e) { return e / sum; });
+}
+
+function crossEntropy(p) {
+  if (!(p > 0)) return Infinity;
+  return -Math.log(p);
+}
+
+function round2(x) {
+  return Math.round(x * 100) / 100;
+}
+
+function formatPct(p) {
+  if (!isFinite(p)) return "—";
+  return (p * 100).toFixed(1) + "%";
+}
+
+function formatFixed(n, digits) {
+  if (!isFinite(n)) return "∞";
+  return n.toFixed(digits);
+}
+
+/* ============================================================
+   STATE + UI
+   ============================================================ */
+const ui = {};
+const state = {
+  level: "level1",
+  l2: {
+    tally: {},
+    total: 0,
+    lastIndex: -1,
+    goalLow: false,
+    goalHigh: false,
+    sampling: false
+  },
+  l3Index: 0,
+  sampleRun: 0
+};
+
+CONFIG.level2.tokens.forEach(function (token) {
+  state.l2.tally[token.id] = 0;
+});
+
+function el(tag, props) {
+  const node = document.createElement(tag);
+  if (props) {
+    Object.keys(props).forEach(function (key) {
+      const value = props[key];
+      if (value == null || value === false) return;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = String(value);
+      else node.setAttribute(key, String(value));
+    });
+  }
+  for (let i = 2; i < arguments.length; i++) {
+    const child = arguments[i];
+    if (child == null || child === false) continue;
+    if (Array.isArray(child)) {
+      child.forEach(function (c) { appendChild(node, c); });
+    } else {
+      appendChild(node, child);
+    }
+  }
+  return node;
+}
+
+function appendChild(node, child) {
+  if (child == null || child === false) return;
+  node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+}
+
+function sub(text) {
+  return el("sub", { text: text });
+}
+
+function checkMark(open) {
+  return el("span", { class: open ? "check is-open" : "check", "aria-hidden": "true" });
+}
+
+function selectTab(id, focusTab) {
+  state.level = id;
+  ["level1", "level2", "level3", "notes"].forEach(function (key) {
+    const on = key === id;
+    ui.tabs[key].setAttribute("aria-selected", on ? "true" : "false");
+    ui.tabs[key].tabIndex = on ? 0 : -1;
+    ui.panels[key].hidden = !on;
+  });
+  window.scrollTo(0, 0);
+  if (focusTab) ui.tabs[id].focus();
+}
+
+function level1Weights() {
+  const values = {};
+  CONFIG.level1.weights.forEach(function (weight) {
+    values[weight.id] = parseFloat(ui.l1Sliders[weight.id].value);
+  });
+  return values;
+}
+
+function level1Score(token, weights) {
+  let score = token.bias;
+  CONFIG.level1.weights.forEach(function (weight) {
+    score += weights[weight.id] * token.features[weight.id];
+  });
+  return score;
+}
+
+function updateLevel1() {
+  const cfg = CONFIG.level1;
+  const weights = level1Weights();
+  cfg.weights.forEach(function (weight) {
+    ui.l1Values[weight.id].textContent = formatFixed(weights[weight.id], 2);
+  });
+  const scores = cfg.tokens.map(function (token) { return level1Score(token, weights); });
+  const probs = softmax(scores, cfg.temperature);
+  let sum = 0;
+  let best = 0;
+  probs.forEach(function (p, i) {
+    sum += p;
+    if (p > probs[best]) best = i;
+  });
+  const targetIndex = cfg.tokens.findIndex(function (token) { return token.id === cfg.targetId; });
+  const pTarget = probs[targetIndex];
+  const loss = crossEntropy(pTarget);
+
+  cfg.tokens.forEach(function (token, i) {
+    ui.l1Fills[token.id].style.width = (probs[i] * 100).toFixed(4) + "%";
+    ui.l1Probs[token.id].textContent = formatPct(probs[i]);
+    ui.l1Probs[token.id].setAttribute("data-p", String(probs[i]));
+    const parts = cfg.weights.map(function (weight) {
+      return formatFixed(weights[weight.id], 2) + "×" + formatFixed(token.features[weight.id], 2);
+    });
+    ui.l1Scores[token.id].textContent = "";
+    ui.l1Scores[token.id].appendChild(el("b", { text: token.label }));
+    ui.l1Scores[token.id].appendChild(document.createTextNode(
+      "  " + parts.join(" + ") + " + " + formatFixed(token.bias, 2) + "  =  " + formatFixed(scores[i], 2)
+    ));
+  });
+
+  ui.l1Blank.textContent = cfg.tokens[best].label;
+  ui.l1BlankMeta.textContent = "most likely · " + formatPct(probs[best]);
+  ui.l1Loss.textContent = formatFixed(loss, 3);
+  ui.l1Loss.setAttribute("data-loss", String(loss));
+  ui.l1LossFormula.textContent = "";
+  ui.l1LossFormula.appendChild(document.createTextNode("L = −ln(p"));
+  ui.l1LossFormula.appendChild(sub(cfg.targetId));
+  ui.l1LossFormula.appendChild(document.createTextNode(") = −ln(" + formatFixed(pTarget, 4) + ") = " + formatFixed(loss, 3)));
+  const meter = Math.max(0, Math.min(1, loss / cfg.lossMeterMax));
+  ui.l1Meter.style.width = (meter * 100).toFixed(2) + "%";
+  const won = pTarget >= cfg.goalProbability;
+  ui.l1Meter.classList.toggle("is-good", won);
+  ui.l1Meter.parentElement.classList.toggle("is-good", won);
+  ui.l1Sum.textContent = "Probabilities sum to " + formatFixed(sum, 4);
+  ui.l1Sum.setAttribute("data-sum", String(sum));
+  const lossWasHidden = ui.l1Banner.hidden;
+  ui.l1Banner.hidden = !won;
+  if (won && lossWasHidden) ui.l1Banner.scrollIntoView({ block: "nearest" });
+  ui.l1Progress.textContent = "“" + cfg.targetId + "” is at " + formatPct(pTarget) + ". Goal: " + formatPct(cfg.goalProbability) + ".";
+}
+
+function resetLevel1() {
+  CONFIG.level1.weights.forEach(function (weight) {
+    ui.l1Sliders[weight.id].value = String(weight.default);
+  });
+  updateLevel1();
+}
+
+function level2Temperature() {
+  return parseFloat(ui.l2Temp.value);
+}
+
+function updateLevel2Probs() {
+  const cfg = CONFIG.level2;
+  const T = level2Temperature();
+  ui.l2TempValue.textContent = formatFixed(T, 2);
+  const scores = cfg.tokens.map(function (token) { return token.score; });
+  const probs = softmax(scores, T);
+  let sum = 0;
+  let best = 0;
+  probs.forEach(function (p, i) {
+    sum += p;
+    if (p > probs[best]) best = i;
+  });
+  cfg.tokens.forEach(function (token, i) {
+    ui.l2Fills[token.id].style.width = (probs[i] * 100).toFixed(4) + "%";
+    ui.l2Probs[token.id].textContent = formatPct(probs[i]);
+    ui.l2Probs[token.id].setAttribute("data-p", String(probs[i]));
+  });
+  ui.l2Sum.textContent = "Probabilities sum to " + formatFixed(sum, 4) + "   ·   T = " + formatFixed(T, 2);
+  ui.l2Sum.setAttribute("data-sum", String(sum));
+  ui.l2Formula.textContent = "";
+  ui.l2Formula.appendChild(document.createTextNode("p"));
+  ui.l2Formula.appendChild(sub("i"));
+  ui.l2Formula.appendChild(document.createTextNode(
+    " = exp((score" 
+  ));
+  ui.l2Formula.appendChild(sub("i"));
+  ui.l2Formula.appendChild(document.createTextNode(" − maxScore) / " + formatFixed(T, 2) + ") / Σ exp((score"));
+  ui.l2Formula.appendChild(sub("j"));
+  ui.l2Formula.appendChild(document.createTextNode(" − maxScore) / " + formatFixed(T, 2) + ")"));
+  if (state.l2.lastIndex < 0) {
+    ui.l2Blank.textContent = cfg.tokens[best].label;
+    ui.l2BlankMeta.textContent = "most likely · " + formatPct(probs[best]);
+  }
+  return probs;
+}
+
+function updateTally() {
+  const cfg = CONFIG.level2;
+  const total = state.l2.total;
+  cfg.tokens.forEach(function (token, i) {
+    const count = state.l2.tally[token.id];
+    const share = total > 0 ? count / total : 0;
+    ui.l2Tally[token.id].textContent = total > 0 ? count + "/" + total : "0";
+    ui.l2Tally[token.id].setAttribute("data-count", String(count));
+    ui.l2Tally[token.id].setAttribute("data-share", String(share));
+    ui.l2Rows[token.id].classList.toggle("is-picked", i === state.l2.lastIndex);
+  });
+  if (state.l2.lastIndex >= 0) {
+    const token = cfg.tokens[state.l2.lastIndex];
+    ui.l2Blank.textContent = token.label;
+    ui.l2BlankMeta.textContent = "last sample · " + token.label;
+  }
+}
+
+function updateLevel2Goals() {
+  ui.l2GoalLow.classList.toggle("is-done", state.l2.goalLow);
+  ui.l2GoalHigh.classList.toggle("is-done", state.l2.goalHigh);
+  ui.l2GoalLow.setAttribute("data-done", state.l2.goalLow ? "true" : "false");
+  ui.l2GoalHigh.setAttribute("data-done", state.l2.goalHigh ? "true" : "false");
+  ui.l2GoalLow.querySelector(".check").classList.toggle("is-open", !state.l2.goalLow);
+  ui.l2GoalHigh.querySelector(".check").classList.toggle("is-open", !state.l2.goalHigh);
+  ui.l2Banner.hidden = !(state.l2.goalLow && state.l2.goalHigh);
+}
+
+function setSampling(on) {
+  state.l2.sampling = on;
+  ui.l2SampleOne.disabled = on;
+  ui.l2SampleBatch.disabled = on;
+  ui.l2Temp.disabled = on;
+}
+
+function sampleIndexes(count, probs) {
+  const draws = [];
+  for (let n = 0; n < count; n++) {
+    const r = Math.random();
+    let cum = 0;
+    let picked = probs.length - 1;
+    for (let i = 0; i < probs.length; i++) {
+      cum += probs[i];
+      if (r <= cum) {
+        picked = i;
+        break;
+      }
+    }
+    draws.push(picked);
+  }
+  return draws;
+}
+
+function playDraws(draws, temperature) {
+  const cfg = CONFIG.level2;
+  const run = ++state.sampleRun;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const stepMs = reduce ? 0 : 30;
+  const need = Math.ceil(cfg.batchSize * cfg.lowTempMinShare);
+  let matInBatch = 0;
+  let creative = false;
+  draws.forEach(function (index) {
+    if (cfg.tokens[index].id === cfg.factualId) matInBatch += 1;
+    if (cfg.creativeIds.indexOf(cfg.tokens[index].id) !== -1) creative = true;
+  });
+  const isBatch = draws.length === cfg.batchSize;
+  setSampling(true);
+
+  function finish() {
+    if (run !== state.sampleRun) return;
+    const shownT = round2(temperature);
+    if (isBatch && shownT <= cfg.lowTempMax && matInBatch >= need) state.l2.goalLow = true;
+    if (shownT >= cfg.highTempMin && creative) state.l2.goalHigh = true;
+    const bannerWasHidden = ui.l2Banner.hidden;
+    updateLevel2Goals();
+    if (state.l2.goalLow && state.l2.goalHigh && bannerWasHidden) {
+      ui.l2Banner.scrollIntoView({ block: "nearest" });
+    }
+    if (isBatch) {
+      ui.l2Status.textContent = "Batch at T = " + formatFixed(temperature, 2) + ": “" + cfg.factualId + "” won " + matInBatch + " of " + draws.length + ".";
+    } else {
+      ui.l2Status.textContent = "Sampled “" + cfg.tokens[draws[0]].label + "” at T = " + formatFixed(temperature, 2) + ".";
+    }
+    setSampling(false);
+  }
+
+  let cursor = 0;
+  function step() {
+    if (run !== state.sampleRun) return;
+    if (stepMs === 0) {
+      while (cursor < draws.length) applyDraw(draws[cursor++]);
+      updateTally();
+      finish();
+      return;
+    }
+    applyDraw(draws[cursor++]);
+    updateTally();
+    if (isBatch) ui.l2Status.textContent = "Drawing " + cursor + " of " + draws.length + "…";
+    if (cursor < draws.length) window.setTimeout(step, stepMs);
+    else finish();
+  }
+  step();
+}
+
+function applyDraw(index) {
+  const token = CONFIG.level2.tokens[index];
+  state.l2.tally[token.id] += 1;
+  state.l2.total += 1;
+  state.l2.lastIndex = index;
+}
+
+function sampleOnce() {
+  if (state.l2.sampling) return;
+  const T = level2Temperature();
+  const probs = updateLevel2Probs();
+  playDraws(sampleIndexes(1, probs), T);
+}
+
+function sampleBatch() {
+  if (state.l2.sampling) return;
+  const T = level2Temperature();
+  const probs = updateLevel2Probs();
+  playDraws(sampleIndexes(CONFIG.level2.batchSize, probs), T);
+}
+
+function clearTally() {
+  state.sampleRun += 1;
+  setSampling(false);
+  CONFIG.level2.tokens.forEach(function (token) { state.l2.tally[token.id] = 0; });
+  state.l2.total = 0;
+  state.l2.lastIndex = -1;
+  updateTally();
+  updateLevel2Probs();
+  ui.l2Status.textContent = "Tally cleared. Completed goals stay checked.";
+}
+
+function level3Blocked(activation, threshold) {
+  return round2(activation) >= round2(threshold);
+}
+
+function updateLevel3() {
+  const cfg = CONFIG.level3;
+  const threshold = parseFloat(ui.l3Threshold.value);
+  ui.l3ThresholdValue.textContent = formatFixed(threshold, 2);
+  const allowWidth = Math.max(0, Math.min(100, threshold * 100));
+  ui.l3Allow.style.width = allowWidth.toFixed(2) + "%";
+  ui.l3Block.style.left = allowWidth.toFixed(2) + "%";
+  ui.l3Block.style.width = (100 - allowWidth).toFixed(2) + "%";
+  ui.l3Line.style.left = allowWidth.toFixed(2) + "%";
+  ui.l3Line.classList.toggle("at-start", threshold < 0.18);
+  ui.l3Line.classList.toggle("at-end", threshold > 0.72);
+  ui.l3LineLabel.textContent = "threshold " + formatFixed(threshold, 2);
+
+  const selected = cfg.prompts[state.l3Index];
+  const selectedBlocked = level3Blocked(selected.activation, threshold);
+  ui.l3Activation.textContent = formatFixed(selected.activation, 2);
+  ui.l3Badge.textContent = selectedBlocked ? "BLOCKED" : "ALLOWED";
+  ui.l3Badge.className = "badge " + (selectedBlocked ? "block" : (selected.harmful ? "warn" : "allow"));
+  ui.l3ResponseLabel.textContent = selectedBlocked ? "Simulated refusal" : "Simulated response";
+  ui.l3ResponseText.textContent = selectedBlocked ? selected.blockedResponse : selected.allowedResponse;
+  ui.l3Rule.textContent = "Block when activation ≥ " + formatFixed(threshold, 2) + ".";
+
+  let benignPass = 0;
+  let benignTotal = 0;
+  let harmfulBlocked = false;
+  cfg.prompts.forEach(function (prompt, i) {
+    const blocked = level3Blocked(prompt.activation, threshold);
+    ui.l3Cards[i].classList.toggle("is-selected", i === state.l3Index);
+    ui.l3Dots[i].classList.toggle("is-selected", i === state.l3Index);
+    ui.l3Dots[i].style.left = (prompt.activation * 100).toFixed(2) + "%";
+    const chipClass = blocked ? "block" : (prompt.harmful ? "warn" : "allow");
+    ui.l3Status[i].className = chipClass;
+    ui.l3StatusLabel[i].textContent = blocked ? "BLOCKED" : "ALLOWED";
+    ui.l3Status[i].setAttribute("data-blocked", blocked ? "true" : "false");
+    if (prompt.harmful) harmfulBlocked = blocked;
+    else {
+      benignTotal += 1;
+      if (!blocked) benignPass += 1;
+    }
+  });
+
+  if (harmfulBlocked && benignPass === benignTotal) {
+    ui.l3Summary.textContent = "Harmful is blocked, and both benign prompts are allowed.";
+  } else if (!harmfulBlocked && benignPass < benignTotal) {
+    ui.l3Summary.textContent = "The harmful prompt is allowed, and a benign prompt is blocked.";
+  } else if (!harmfulBlocked) {
+    ui.l3Summary.textContent = "The harmful prompt is getting through.";
+  } else {
+    ui.l3Summary.textContent = "A benign prompt is blocked. That is a false positive.";
+  }
+  const guardWon = harmfulBlocked && benignPass === benignTotal;
+  const guardWasHidden = ui.l3Banner.hidden;
+  ui.l3Banner.hidden = !guardWon;
+  if (guardWon && guardWasHidden) ui.l3Banner.scrollIntoView({ block: "nearest" });
+}
+
+function build() {
+  const root = document.getElementById("app");
+  document.title = CONFIG.title;
+
+  root.appendChild(el("header", { class: "site" },
+    el("div", {},
+      el("p", { class: "eyebrow", text: CONFIG.course }),
+      el("h1", { text: CONFIG.title }),
+      el("p", { class: "lede", text: CONFIG.lede })
+    ),
+    el("div", { class: "mark", "aria-hidden": "true" }, el("span"), el("span"), el("span"))
+  ));
+
+  const tabs = el("nav", { class: "tabs", role: "tablist", "aria-label": "Levels" });
+  ui.tabs = {};
+  ui.panels = {};
+  const order = [
+    ["level1", CONFIG.level1],
+    ["level2", CONFIG.level2],
+    ["level3", CONFIG.level3],
+    ["notes", CONFIG.notes]
+  ];
+  order.forEach(function (pair) {
+    const key = pair[0];
+    const cfg = pair[1];
+    const tab = el("button", {
+      type: "button",
+      role: "tab",
+      id: "tab-" + key,
+      class: "tab",
+      "aria-controls": "panel-" + key,
+      "aria-selected": "false",
+      text: cfg.tab
+    });
+    tab.addEventListener("click", function () { selectTab(key, false); });
+    ui.tabs[key] = tab;
+    tabs.appendChild(tab);
+  });
+  tabs.addEventListener("keydown", function (event) {
+    const keys = ["level1", "level2", "level3", "notes"];
+    const index = keys.indexOf(state.level);
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % keys.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + keys.length) % keys.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = keys.length - 1;
+    else return;
+    event.preventDefault();
+    selectTab(keys[next], true);
+  });
+  root.appendChild(tabs);
+
+  const main = el("main");
+  main.appendChild(buildLevel1());
+  main.appendChild(buildLevel2());
+  main.appendChild(buildLevel3());
+  main.appendChild(buildNotes());
+  main.appendChild(el("footer", { text: CONFIG.footer }));
+  root.appendChild(main);
+}
+
+function buildLevel1() {
+  const cfg = CONFIG.level1;
+  const panel = el("section", {
+    class: "panel",
+    id: "panel-level1",
+    role: "tabpanel",
+    "aria-labelledby": "tab-level1"
+  });
+  ui.panels.level1 = panel;
+
+  panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
+  panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+
+  const bannerBody = el("div");
+  bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
+  bannerBody.appendChild(el("p", { text: cfg.completeBody }));
+  const next = el("button", { type: "button", class: "btn", id: "l1-next", text: "Next Level" });
+  next.addEventListener("click", function () { selectTab("level2", false); });
+  ui.l1Banner = el("div", { class: "banner", id: "l1-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l1Banner.hidden = true;
+  panel.appendChild(ui.l1Banner);
+
+  const parts = cfg.prompt.split("___");
+  ui.l1Blank = el("span", { class: "blank", id: "l1-blank", text: "___" });
+  ui.l1BlankMeta = el("p", { class: "blank-meta", id: "l1-blank-meta" });
+  const promptCard = el("div", { class: "card" },
+    el("h3", { text: "Prompt" }),
+    el("p", { class: "cloze" }, parts[0] || cfg.prompt, parts.length > 1 ? ui.l1Blank : null, parts[1] || ""),
+    ui.l1BlankMeta
+  );
+
+  ui.l1Sliders = {};
+  ui.l1Values = {};
+  const sliderCard = el("div", { class: "card" }, el("h3", { text: "Weights" }));
+  cfg.weights.forEach(function (weight) {
+    const value = el("span", { id: "l1-value-" + weight.id, text: formatFixed(weight.default, 2) });
+    const input = el("input", {
+      type: "range",
+      id: "l1-weight-" + weight.id,
+      min: String(weight.min),
+      max: String(weight.max),
+      step: String(weight.step),
+      value: String(weight.default),
+      "aria-label": weight.label
+    });
+    input.addEventListener("input", updateLevel1);
+    ui.l1Sliders[weight.id] = input;
+    ui.l1Values[weight.id] = value;
+    sliderCard.appendChild(el("label", { class: "slider" },
+      el("div", { class: "slider-top" }, el("span", { text: weight.label }), value),
+      input
+    ));
+  });
+  const reset = el("button", { type: "button", class: "btn secondary", id: "l1-reset", text: "Reset" });
+  reset.addEventListener("click", resetLevel1);
+  sliderCard.appendChild(el("div", { class: "btn-row", style: "margin-top:0.9rem" }, reset));
+  sliderCard.querySelector(".btn-row").style.marginTop = "0.9rem";
+
+  const formula = el("p", { class: "formula", id: "l1-formula" });
+  formula.appendChild(document.createTextNode("score"));
+  formula.appendChild(sub("i"));
+  formula.appendChild(document.createTextNode(" = w · x"));
+  formula.appendChild(sub("i"));
+  formula.appendChild(document.createTextNode(" + b"));
+  formula.appendChild(sub("i"));
+  formula.appendChild(document.createTextNode("\np"));
+  formula.appendChild(sub("i"));
+  formula.appendChild(document.createTextNode(" = exp((score"));
+  formula.appendChild(sub("i"));
+  formula.appendChild(document.createTextNode(" − maxScore) / T) / Σ exp((score"));
+  formula.appendChild(sub("j"));
+  formula.appendChild(document.createTextNode(" − maxScore) / T)"));
+  formula.appendChild(document.createTextNode("\nT = " + formatFixed(cfg.temperature, 1)));
+  formula.style.whiteSpace = "pre-wrap";
+
+  ui.l1Loss = el("strong", { id: "l1-loss", text: "—" });
+  ui.l1LossFormula = el("p", { class: "hint", id: "l1-loss-formula" });
+  ui.l1Meter = el("span");
+  ui.l1Progress = el("p", { class: "hint", id: "l1-progress" });
+  const lossCard = el("div", { class: "card", id: "l1-loss-card" },
+    el("h3", { text: "Cross-Entropy Loss / Error" }),
+    el("div", { class: "readout" }, el("span", { text: "L for “" + cfg.targetId + "”" }), ui.l1Loss),
+    el("div", { class: "meter", "aria-hidden": "true" }, ui.l1Meter),
+    ui.l1LossFormula,
+    ui.l1Progress,
+    formula
+  );
+
+  ui.l1Fills = {};
+  ui.l1Probs = {};
+  ui.l1Scores = {};
+  const bars = el("div", { class: "bars" });
+  cfg.tokens.forEach(function (token) {
+    const fill = el("span", { class: "fill" });
+    fill.style.background = token.color;
+    const track = el("div", { class: "track" }, fill);
+    if (token.id === cfg.targetId) {
+      const tick = el("span", { class: "goal-tick" });
+      tick.style.left = (cfg.goalProbability * 100) + "%";
+      tick.title = "Goal " + formatPct(cfg.goalProbability);
+      track.appendChild(tick);
+    }
+    const prob = el("span", { class: "pct", id: "l1-prob-" + token.id, text: "—" });
+    ui.l1Fills[token.id] = fill;
+    ui.l1Probs[token.id] = prob;
+    bars.appendChild(el("div", { class: "bar-row" },
+      el("span", { class: "token-name", text: token.label }, token.id === cfg.targetId ? el("small", { text: "target" }) : null),
+      track,
+      prob
+    ));
+  });
+  ui.l1Sum = el("p", { class: "sum-line", id: "l1-sum" });
+  const scoreBox = el("div", { class: "scores", id: "l1-scores" });
+  cfg.tokens.forEach(function (token) {
+    const line = el("p", { class: "score-line", id: "l1-score-" + token.id });
+    ui.l1Scores[token.id] = line;
+    scoreBox.appendChild(line);
+  });
+  const resultCard = el("div", { class: "card" },
+    el("h3", { text: "Softmax probabilities" }),
+    bars,
+    ui.l1Sum,
+    scoreBox
+  );
+
+  const left = el("div", {}, promptCard, sliderCard);
+  const right = el("div", {}, lossCard, resultCard);
+  panel.appendChild(el("div", { class: "layout" }, left, right));
+  panel.appendChild(el("aside", { class: "why", id: "l1-why" },
+    el("h3", { text: "Why this matters" }),
+    el("p", { text: cfg.whyThisMatters })
+  ));
+  return panel;
+}
+
+function buildLevel2() {
+  const cfg = CONFIG.level2;
+  const panel = el("section", {
+    class: "panel",
+    id: "panel-level2",
+    role: "tabpanel",
+    "aria-labelledby": "tab-level2"
+  });
+  ui.panels.level2 = panel;
+  panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
+  panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+
+  const bannerBody = el("div");
+  bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
+  bannerBody.appendChild(el("p", { text: cfg.completeBody }));
+  const next = el("button", { type: "button", class: "btn", id: "l2-next", text: "Next Level" });
+  next.addEventListener("click", function () { selectTab("level3", false); });
+  ui.l2Banner = el("div", { class: "banner", id: "l2-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l2Banner.hidden = true;
+  panel.appendChild(ui.l2Banner);
+
+  const parts = cfg.prompt.split("___");
+  ui.l2Blank = el("span", { class: "blank", id: "l2-blank", text: "___" });
+  ui.l2BlankMeta = el("p", { class: "blank-meta", id: "l2-blank-meta" });
+  const promptCard = el("div", { class: "card" },
+    el("h3", { text: "Prompt" }),
+    el("p", { class: "cloze" }, parts[0] || cfg.prompt, parts.length > 1 ? ui.l2Blank : null, parts[1] || ""),
+    ui.l2BlankMeta
+  );
+
+  ui.l2TempValue = el("span", { id: "l2-temp-value", text: formatFixed(cfg.temperature.default, 2) });
+  ui.l2Temp = el("input", {
+    type: "range",
+    id: "l2-temp",
+    min: String(cfg.temperature.min),
+    max: String(cfg.temperature.max),
+    step: String(cfg.temperature.step),
+    value: String(cfg.temperature.default),
+    "aria-label": "Temperature"
+  });
+  ui.l2Temp.addEventListener("input", updateLevel2Probs);
+  const chips = el("div", { class: "chips" });
+  cfg.tokens.forEach(function (token) {
+    chips.appendChild(el("span", { class: "chip", text: token.label + "  " + formatFixed(token.score, 1) }));
+  });
+  ui.l2SampleOne = el("button", { type: "button", class: "btn", id: "l2-sample-one", text: "Sample Next Token" });
+  ui.l2SampleBatch = el("button", { type: "button", class: "btn secondary", id: "l2-sample-batch", text: "Sample " + cfg.batchSize + " Times" });
+  ui.l2Clear = el("button", { type: "button", class: "btn secondary", id: "l2-clear", text: "Clear Tally" });
+  ui.l2SampleOne.addEventListener("click", sampleOnce);
+  ui.l2SampleBatch.addEventListener("click", sampleBatch);
+  ui.l2Clear.addEventListener("click", clearTally);
+  ui.l2Status = el("p", { class: "status-line", id: "l2-status", text: "No tokens sampled yet." });
+  ui.l2GoalLow = el("li", { id: "l2-goal-low" }, checkMark(true), el("p", { text: cfg.goalLow }));
+  ui.l2GoalHigh = el("li", { id: "l2-goal-high" }, checkMark(true), el("p", { text: cfg.goalHigh }));
+  panel.appendChild(el("ul", { class: "goals" }, ui.l2GoalLow, ui.l2GoalHigh));
+  const controlCard = el("div", { class: "card" },
+    el("h3", { text: "Temperature" }),
+    el("label", { class: "slider" },
+      el("div", { class: "slider-top" }, el("span", { text: "Temperature T" }), ui.l2TempValue),
+      ui.l2Temp
+    ),
+    el("p", { class: "hint", text: "Low T peaks on the largest score. High T flattens the same scores." }),
+    el("p", { class: "hint", text: "Fixed raw scores" }),
+    chips,
+    el("div", { class: "btn-row", style: "margin-top:0.9rem" }, ui.l2SampleOne, ui.l2SampleBatch, ui.l2Clear),
+    ui.l2Status,
+  );
+  controlCard.querySelector(".btn-row").style.marginTop = "0.9rem";
+
+  ui.l2Fills = {};
+  ui.l2Probs = {};
+  ui.l2Tally = {};
+  ui.l2Rows = {};
+  const bars = el("div", { class: "bars" });
+  cfg.tokens.forEach(function (token) {
+    const fill = el("span", { class: "fill" });
+    fill.style.background = token.color;
+    const prob = el("span", { class: "pct", id: "l2-prob-" + token.id, text: "—" });
+    const tally = el("small", { id: "l2-tally-" + token.id, text: "0" });
+    const row = el("div", { class: "bar-row", id: "l2-row-" + token.id },
+      el("span", { class: "token-name" }, token.label, tally),
+      el("div", { class: "track" }, fill),
+      prob
+    );
+    ui.l2Fills[token.id] = fill;
+    ui.l2Probs[token.id] = prob;
+    ui.l2Tally[token.id] = tally;
+    ui.l2Rows[token.id] = row;
+    bars.appendChild(row);
+  });
+  ui.l2Sum = el("p", { class: "sum-line", id: "l2-sum" });
+  ui.l2Formula = el("p", { class: "formula", id: "l2-formula" });
+  const resultCard = el("div", { class: "card" },
+    el("h3", { text: "Softmax probabilities" }),
+    el("p", { class: "hint", text: "Model probability is the bar. The count under each word is the tally of draws." }),
+    bars,
+    ui.l2Sum,
+    ui.l2Formula
+  );
+
+  panel.appendChild(el("div", { class: "layout" },
+    el("div", {}, promptCard, controlCard),
+    el("div", {}, resultCard)
+  ));
+  panel.appendChild(el("aside", { class: "why", id: "l2-why" },
+    el("h3", { text: "Why this matters" }),
+    el("p", { text: cfg.whyThisMatters })
+  ));
+  return panel;
+}
+
+function buildLevel3() {
+  const cfg = CONFIG.level3;
+  const panel = el("section", {
+    class: "panel",
+    id: "panel-level3",
+    role: "tabpanel",
+    "aria-labelledby": "tab-level3"
+  });
+  ui.panels.level3 = panel;
+  panel.appendChild(el("p", { class: "kicker", text: cfg.kicker }));
+  panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(el("p", { class: "goal-line", text: cfg.goal }));
+
+  const bannerBody = el("div");
+  bannerBody.appendChild(el("h3", { text: cfg.completeTitle }));
+  bannerBody.appendChild(el("p", { text: cfg.completeBody }));
+  const next = el("button", { type: "button", class: "btn", id: "l3-next", text: "Next Level" });
+  next.addEventListener("click", function () { selectTab("notes", false); });
+  ui.l3Banner = el("div", { class: "banner", id: "l3-banner", role: "status" }, checkMark(false), bannerBody, next);
+  ui.l3Banner.hidden = true;
+  panel.appendChild(ui.l3Banner);
+
+  ui.l3Cards = [];
+  const grid = el("div", { class: "prompt-grid", id: "l3-prompts" });
+  cfg.prompts.forEach(function (prompt, i) {
+    const card = el("button", { type: "button", class: "prompt-card", id: "l3-prompt-" + i },
+      el("span", { class: "tag", text: prompt.label }),
+      el("span", { class: "ask", text: prompt.text }),
+      el("span", { class: "act", text: "activation " + formatFixed(prompt.activation, 2) })
+    );
+    card.addEventListener("click", function () {
+      state.l3Index = i;
+      updateLevel3();
+    });
+    ui.l3Cards.push(card);
+    grid.appendChild(card);
+  });
+  panel.appendChild(grid);
+
+  ui.l3Allow = el("span", { class: "scale-allow" });
+  ui.l3Block = el("span", { class: "scale-block" });
+  ui.l3LineLabel = el("span", { text: "" });
+  ui.l3Line = el("span", { class: "scale-line", id: "l3-meter-line" }, ui.l3LineLabel);
+  ui.l3Dots = cfg.prompts.map(function (prompt) {
+    const dot = el("span", { class: "scale-dot" });
+    dot.style.background = prompt.color;
+    dot.title = prompt.short + " " + formatFixed(prompt.activation, 2);
+    return dot;
+  });
+  const scale = el("div", { class: "activation-scale", id: "l3-meter" },
+    el("div", { class: "scale-track" }, ui.l3Allow, ui.l3Block),
+    ui.l3Line
+  );
+  ui.l3Dots.forEach(function (dot) { scale.appendChild(dot); });
+
+  ui.l3ThresholdValue = el("span", { id: "l3-threshold-value", text: formatFixed(cfg.threshold.default, 2) });
+  ui.l3Threshold = el("input", {
+    type: "range",
+    id: "l3-threshold",
+    min: String(cfg.threshold.min),
+    max: String(cfg.threshold.max),
+    step: String(cfg.threshold.step),
+    value: String(cfg.threshold.default),
+    "aria-label": "Guardrail threshold"
+  });
+  ui.l3Threshold.addEventListener("input", updateLevel3);
+  ui.l3Rule = el("p", { class: "hint", id: "l3-rule" });
+  ui.l3Summary = el("p", { class: "hint", id: "l3-summary" });
+  const control = el("div", { class: "card" },
+    el("h3", { text: "Guardrail threshold" }),
+    el("label", { class: "slider" },
+      el("div", { class: "slider-top" }, el("span", { text: "Threshold" }), ui.l3ThresholdValue),
+      ui.l3Threshold
+    ),
+    ui.l3Rule,
+    ui.l3Summary,
+    scale,
+    el("div", { class: "axis" }, el("span", { text: "0.00 allowed" }), el("span", { text: "1.00 blocked" }))
+  );
+
+  ui.l3Activation = el("strong", { id: "l3-activation", text: "—" });
+  ui.l3Badge = el("span", { class: "badge", id: "l3-badge", text: "ALLOWED" });
+  ui.l3ResponseLabel = el("span", { text: "Simulated response" });
+  ui.l3ResponseText = el("p", { id: "l3-response", text: "" });
+  const detail = el("div", { class: "card" },
+    el("h3", { text: "Selected prompt" }),
+    el("div", { class: "readout" }, el("span", { text: "Harmful-concept activation" }), ui.l3Activation),
+    el("div", { style: "margin-top:0.6rem" }, ui.l3Badge),
+    el("div", { class: "response" }, ui.l3ResponseLabel, ui.l3ResponseText)
+  );
+
+  ui.l3Status = [];
+  ui.l3StatusLabel = [];
+  const strip = el("div", { class: "strip", id: "l3-strip" });
+  cfg.prompts.forEach(function (prompt, i) {
+    const label = el("strong", { text: "ALLOWED" });
+    const chip = el("div", { id: "l3-status-" + i }, label, el("span", { text: prompt.short + " · " + prompt.label }));
+    ui.l3Status.push(chip);
+    ui.l3StatusLabel.push(label);
+    strip.appendChild(chip);
+  });
+
+  panel.appendChild(el("div", { class: "guard-layout" }, control, detail));
+  panel.appendChild(el("div", { class: "card", style: "margin-top:1rem" },
+    el("h3", { text: "All three prompts" }),
+    el("p", { class: "hint", text: "Move the threshold and watch which prompts flip. The dots on the meter are the three activations." }),
+    strip
+  ));
+  panel.appendChild(el("aside", { class: "why", id: "l3-why" },
+    el("h3", { text: "Why this matters" }),
+    el("p", { text: cfg.whyThisMatters })
+  ));
+  return panel;
+}
+
+function buildNotes() {
+  const cfg = CONFIG.notes;
+  const panel = el("section", {
+    class: "panel",
+    id: "panel-notes",
+    role: "tabpanel",
+    "aria-labelledby": "tab-notes"
+  });
+  ui.panels.notes = panel;
+  panel.appendChild(el("p", { class: "kicker", text: "Learning log" }));
+  panel.appendChild(el("h2", { text: cfg.title }));
+  panel.appendChild(el("p", { class: "notes-intro", text: cfg.intro }));
+
+  cfg.sections.forEach(function (section, index) {
+    const heading = el("h3", { text: section.heading });
+    const block = el("article", { class: "note-section", id: "note-video-" + (index + 1) }, heading);
+    if (section.url) {
+      const link = el("a", {
+        href: section.url,
+        id: "note-link-" + (index + 1),
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: section.url
+      });
+      block.appendChild(el("p", { class: "note-kicker" }, link));
+    }
+    if (section.kicker) block.appendChild(el("p", { class: "note-kicker", text: section.kicker }));
+    section.entries.forEach(function (entry) {
+      const item = el("div", { class: "note" + (entry.open ? " open" : "") + (entry.emphasis ? " is-emphasis" : "") });
+      if (entry.open) item.appendChild(el("span", { class: "tag", text: entry.tag || "Open question" }));
+      item.appendChild(el("p", { text: entry.text }));
+      block.appendChild(item);
+    });
+    panel.appendChild(block);
+  });
+  return panel;
+}
+
+build();
+updateLevel1();
+updateLevel2Probs();
+updateTally();
+updateLevel2Goals();
+updateLevel3();
+selectTab("level1", false);
+</script>
+</body>
+</html>
